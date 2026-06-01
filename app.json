@@ -1,0 +1,633 @@
+{
+  "_comment": "This file is generated. Please edit .homeycompose/app.json instead.",
+  "id": "com.gerald.roborock",
+  "version": "1.0.0",
+  "compatibility": ">=12.2.0",
+  "sdk": 3,
+  "platforms": [
+    "local"
+  ],
+  "name": {
+    "en": "Roborock (local)",
+    "nl": "Roborock (lokaal)"
+  },
+  "description": {
+    "en": "Local control for Roborock Qrevo vacuums via the Roborock account (e-mail code login).",
+    "nl": "Lokale besturing van Roborock Qrevo-stofzuigers via je Roborock-account (e-mailcode-login)."
+  },
+  "category": [
+    "appliances"
+  ],
+  "permissions": [],
+  "brandColor": "#E84610",
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
+  },
+  "author": {
+    "name": "Gerald"
+  },
+  "flow": {
+    "triggers": [
+      {
+        "id": "cleaning_finished",
+        "title": {
+          "en": "Cleaning finished",
+          "nl": "Schoonmaken klaar"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vacuum"
+          }
+        ]
+      },
+      {
+        "id": "error_occurred",
+        "title": {
+          "en": "Error occurred",
+          "nl": "Fout opgetreden"
+        },
+        "tokens": [
+          {
+            "name": "error",
+            "type": "string",
+            "title": {
+              "en": "Error",
+              "nl": "Fout"
+            },
+            "example": "Robot vastgelopen"
+          }
+        ],
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vacuum"
+          }
+        ]
+      },
+      {
+        "id": "returned_to_dock",
+        "title": {
+          "en": "Returned to dock",
+          "nl": "Terug op dock"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vacuum"
+          }
+        ]
+      },
+      {
+        "id": "status_changed",
+        "title": {
+          "en": "Status changed",
+          "nl": "Status gewijzigd"
+        },
+        "tokens": [
+          {
+            "name": "status",
+            "type": "string",
+            "title": {
+              "en": "Status",
+              "nl": "Status"
+            },
+            "example": "Schoonmaken"
+          }
+        ],
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vacuum"
+          }
+        ]
+      }
+    ],
+    "conditions": [
+      {
+        "id": "is_cleaning",
+        "title": {
+          "en": "Is !{{cleaning|not cleaning}}",
+          "nl": "Is !{{aan het schoonmaken|niet aan het schoonmaken}}"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vacuum"
+          }
+        ]
+      },
+      {
+        "id": "is_docked",
+        "title": {
+          "en": "Is !{{docked|not docked}}",
+          "nl": "Is !{{op de dock|niet op de dock}}"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vacuum"
+          }
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "clean_room",
+        "title": {
+          "en": "Clean room",
+          "nl": "Maak kamer schoon"
+        },
+        "titleFormatted": {
+          "en": "Clean [[room]]",
+          "nl": "Maak [[room]] schoon"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vacuum"
+          },
+          {
+            "type": "autocomplete",
+            "name": "room",
+            "title": {
+              "en": "Room",
+              "nl": "Kamer"
+            },
+            "placeholder": {
+              "en": "Pick a room",
+              "nl": "Kies een kamer"
+            }
+          }
+        ]
+      },
+      {
+        "id": "locate",
+        "title": {
+          "en": "Locate (beep)",
+          "nl": "Zoek robot (piep)"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vacuum"
+          }
+        ]
+      },
+      {
+        "id": "pause",
+        "title": {
+          "en": "Pause",
+          "nl": "Pauzeer"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vacuum"
+          }
+        ]
+      },
+      {
+        "id": "reset_consumable",
+        "title": {
+          "en": "Reset consumable",
+          "nl": "Reset verbruiksartikel"
+        },
+        "titleFormatted": {
+          "en": "Reset [[consumable]]",
+          "nl": "Reset [[consumable]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vacuum"
+          },
+          {
+            "type": "dropdown",
+            "name": "consumable",
+            "title": {
+              "en": "Consumable",
+              "nl": "Verbruiksartikel"
+            },
+            "values": [
+              {
+                "id": "main_brush",
+                "title": {
+                  "en": "Main brush",
+                  "nl": "Hoofdborstel"
+                }
+              },
+              {
+                "id": "side_brush",
+                "title": {
+                  "en": "Side brush",
+                  "nl": "Zijborstel"
+                }
+              },
+              {
+                "id": "filter",
+                "title": {
+                  "en": "Filter",
+                  "nl": "Filter"
+                }
+              },
+              {
+                "id": "sensor",
+                "title": {
+                  "en": "Sensors",
+                  "nl": "Sensoren"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "return_to_dock",
+        "title": {
+          "en": "Return to dock",
+          "nl": "Ga naar dock"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vacuum"
+          }
+        ]
+      },
+      {
+        "id": "set_fan_power",
+        "title": {
+          "en": "Set suction power",
+          "nl": "Zet zuigkracht"
+        },
+        "titleFormatted": {
+          "en": "Set suction power to [[fan]]",
+          "nl": "Zet zuigkracht op [[fan]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vacuum"
+          },
+          {
+            "type": "dropdown",
+            "name": "fan",
+            "title": {
+              "en": "Power",
+              "nl": "Kracht"
+            },
+            "values": [
+              {
+                "id": "quiet",
+                "title": {
+                  "en": "Quiet",
+                  "nl": "Stil"
+                }
+              },
+              {
+                "id": "balanced",
+                "title": {
+                  "en": "Balanced",
+                  "nl": "Gebalanceerd"
+                }
+              },
+              {
+                "id": "turbo",
+                "title": {
+                  "en": "Turbo",
+                  "nl": "Turbo"
+                }
+              },
+              {
+                "id": "max",
+                "title": {
+                  "en": "Max",
+                  "nl": "Max"
+                }
+              },
+              {
+                "id": "max_plus",
+                "title": {
+                  "en": "Max+",
+                  "nl": "Max+"
+                }
+              },
+              {
+                "id": "smart_mode",
+                "title": {
+                  "en": "Smart",
+                  "nl": "Slim"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "start_cleaning",
+        "title": {
+          "en": "Start cleaning",
+          "nl": "Start schoonmaken"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vacuum"
+          }
+        ]
+      },
+      {
+        "id": "stop",
+        "title": {
+          "en": "Stop",
+          "nl": "Stop"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vacuum"
+          }
+        ]
+      }
+    ]
+  },
+  "drivers": [
+    {
+      "id": "vacuum",
+      "name": {
+        "en": "Roborock Vacuum",
+        "nl": "Roborock Stofzuiger"
+      },
+      "class": "vacuumcleaner",
+      "energy": {
+        "batteries": [
+          "INTERNAL"
+        ]
+      },
+      "capabilities": [
+        "vacuumcleaner_state",
+        "measure_battery",
+        "alarm_battery",
+        "roborock_fan_power",
+        "roborock_error",
+        "roborock_clean_area",
+        "roborock_clean_time",
+        "roborock_filter_life",
+        "roborock_main_brush_life",
+        "roborock_side_brush_life",
+        "roborock_sensor_life"
+      ],
+      "platforms": [
+        "local"
+      ],
+      "connectivity": [
+        "lan"
+      ],
+      "images": {
+        "small": "/drivers/vacuum/assets/images/small.png",
+        "large": "/drivers/vacuum/assets/images/large.png",
+        "xlarge": "/drivers/vacuum/assets/images/xlarge.png"
+      },
+      "pair": [
+        {
+          "id": "start",
+          "navigation": {
+            "next": "code"
+          }
+        },
+        {
+          "id": "code",
+          "navigation": {
+            "next": "list_devices"
+          }
+        },
+        {
+          "id": "list_devices",
+          "template": "list_devices",
+          "navigation": {
+            "next": "add_devices"
+          }
+        },
+        {
+          "id": "add_devices",
+          "template": "add_devices"
+        }
+      ],
+      "settings": [
+        {
+          "id": "ip",
+          "type": "text",
+          "label": {
+            "en": "IP address",
+            "nl": "IP-adres"
+          },
+          "value": "",
+          "hint": {
+            "en": "LAN IP of the vacuum. Reserve it in your router (DHCP) so it stays fixed.",
+            "nl": "LAN-IP van de stofzuiger. Reserveer het in je router (DHCP) zodat het vast blijft."
+          }
+        },
+        {
+          "id": "poll_interval",
+          "type": "number",
+          "label": {
+            "en": "Refresh interval (s)",
+            "nl": "Verversinterval (s)"
+          },
+          "value": 30,
+          "min": 10,
+          "max": 600
+        }
+      ]
+    }
+  ],
+  "capabilities": {
+    "roborock_clean_area": {
+      "type": "number",
+      "title": {
+        "en": "Cleaned area",
+        "nl": "Schoongemaakt oppervlak"
+      },
+      "getable": true,
+      "setable": false,
+      "units": {
+        "en": "m²"
+      },
+      "decimals": 1,
+      "uiComponent": "sensor",
+      "icon": "/assets/icon.svg"
+    },
+    "roborock_clean_time": {
+      "type": "number",
+      "title": {
+        "en": "Cleaning time",
+        "nl": "Schoonmaaktijd"
+      },
+      "getable": true,
+      "setable": false,
+      "units": {
+        "en": "min"
+      },
+      "decimals": 0,
+      "uiComponent": "sensor",
+      "icon": "/assets/icon.svg"
+    },
+    "roborock_error": {
+      "type": "string",
+      "title": {
+        "en": "Status message",
+        "nl": "Statusmelding"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/icon.svg"
+    },
+    "roborock_fan_power": {
+      "type": "enum",
+      "title": {
+        "en": "Suction power",
+        "nl": "Zuigkracht"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker",
+      "values": [
+        {
+          "id": "quiet",
+          "title": {
+            "en": "Quiet",
+            "nl": "Stil"
+          }
+        },
+        {
+          "id": "balanced",
+          "title": {
+            "en": "Balanced",
+            "nl": "Gebalanceerd"
+          }
+        },
+        {
+          "id": "turbo",
+          "title": {
+            "en": "Turbo",
+            "nl": "Turbo"
+          }
+        },
+        {
+          "id": "max",
+          "title": {
+            "en": "Max",
+            "nl": "Max"
+          }
+        },
+        {
+          "id": "max_plus",
+          "title": {
+            "en": "Max+",
+            "nl": "Max+"
+          }
+        },
+        {
+          "id": "smart_mode",
+          "title": {
+            "en": "Smart",
+            "nl": "Slim"
+          }
+        },
+        {
+          "id": "custom",
+          "title": {
+            "en": "Custom",
+            "nl": "Aangepast"
+          }
+        }
+      ]
+    },
+    "roborock_filter_life": {
+      "type": "number",
+      "title": {
+        "en": "Filter remaining",
+        "nl": "Filter resterend"
+      },
+      "getable": true,
+      "setable": false,
+      "units": {
+        "en": "%"
+      },
+      "decimals": 0,
+      "min": 0,
+      "max": 100,
+      "uiComponent": "sensor",
+      "icon": "/assets/icon.svg"
+    },
+    "roborock_main_brush_life": {
+      "type": "number",
+      "title": {
+        "en": "Main brush remaining",
+        "nl": "Hoofdborstel resterend"
+      },
+      "getable": true,
+      "setable": false,
+      "units": {
+        "en": "%"
+      },
+      "decimals": 0,
+      "min": 0,
+      "max": 100,
+      "uiComponent": "sensor",
+      "icon": "/assets/icon.svg"
+    },
+    "roborock_sensor_life": {
+      "type": "number",
+      "title": {
+        "en": "Sensors remaining",
+        "nl": "Sensoren resterend"
+      },
+      "getable": true,
+      "setable": false,
+      "units": {
+        "en": "%"
+      },
+      "decimals": 0,
+      "min": 0,
+      "max": 100,
+      "uiComponent": "sensor",
+      "icon": "/assets/icon.svg"
+    },
+    "roborock_side_brush_life": {
+      "type": "number",
+      "title": {
+        "en": "Side brush remaining",
+        "nl": "Zijborstel resterend"
+      },
+      "getable": true,
+      "setable": false,
+      "units": {
+        "en": "%"
+      },
+      "decimals": 0,
+      "min": 0,
+      "max": 100,
+      "uiComponent": "sensor",
+      "icon": "/assets/icon.svg"
+    }
+  }
+}

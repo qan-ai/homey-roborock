@@ -1,0 +1,21 @@
+{
+  "id": "set_fan_power",
+  "title": { "en": "Set suction power", "nl": "Zet zuigkracht" },
+  "titleFormatted": { "en": "Set suction power to [[fan]]", "nl": "Zet zuigkracht op [[fan]]" },
+  "args": [
+    { "type": "device", "name": "device", "filter": "driver_id=vacuum" },
+    {
+      "type": "dropdown",
+      "name": "fan",
+      "title": { "en": "Power", "nl": "Kracht" },
+      "values": [
+        { "id": "quiet", "title": { "en": "Quiet", "nl": "Stil" } },
+        { "id": "balanced", "title": { "en": "Balanced", "nl": "Gebalanceerd" } },
+        { "id": "turbo", "title": { "en": "Turbo", "nl": "Turbo" } },
+        { "id": "max", "title": { "en": "Max", "nl": "Max" } },
+        { "id": "max_plus", "title": { "en": "Max+", "nl": "Max+" } },
+        { "id": "smart_mode", "title": { "en": "Smart", "nl": "Slim" } }
+      ]
+    }
+  ]
+}

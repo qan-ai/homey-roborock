@@ -1,0 +1,8 @@
+{
+  "id": "status_changed",
+  "title": { "en": "Status changed", "nl": "Status gewijzigd" },
+  "tokens": [
+    { "name": "status", "type": "string", "title": { "en": "Status", "nl": "Status" }, "example": "Schoonmaken" }
+  ],
+  "args": [{ "type": "device", "name": "device", "filter": "driver_id=vacuum" }]
+}

@@ -1,0 +1,5 @@
+{
+  "id": "is_cleaning",
+  "title": { "en": "Is !{{cleaning|not cleaning}}", "nl": "Is !{{aan het schoonmaken|niet aan het schoonmaken}}" },
+  "args": [{ "type": "device", "name": "device", "filter": "driver_id=vacuum" }]
+}

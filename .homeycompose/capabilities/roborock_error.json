@@ -1,0 +1,8 @@
+{
+  "type": "string",
+  "title": { "en": "Status message", "nl": "Statusmelding" },
+  "getable": true,
+  "setable": false,
+  "uiComponent": "sensor",
+  "icon": "/assets/icon.svg"
+}

@@ -1,0 +1,5 @@
+{
+  "id": "pause",
+  "title": { "en": "Pause", "nl": "Pauzeer" },
+  "args": [{ "type": "device", "name": "device", "filter": "driver_id=vacuum" }]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "com.gerald.roborock",
+  "version": "1.0.0",
+  "compatibility": ">=12.2.0",
+  "sdk": 3,
+  "platforms": ["local"],
+  "name": { "en": "Roborock (local)", "nl": "Roborock (lokaal)" },
+  "description": {
+    "en": "Local control for Roborock Qrevo vacuums via the Roborock account (e-mail code login).",
+    "nl": "Lokale besturing van Roborock Qrevo-stofzuigers via je Roborock-account (e-mailcode-login)."
+  },
+  "category": ["appliances"],
+  "permissions": [],
+  "brandColor": "#E84610",
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
+  },
+  "author": { "name": "Gerald" }
+}

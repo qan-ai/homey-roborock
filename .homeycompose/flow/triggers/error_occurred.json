@@ -1,0 +1,8 @@
+{
+  "id": "error_occurred",
+  "title": { "en": "Error occurred", "nl": "Fout opgetreden" },
+  "tokens": [
+    { "name": "error", "type": "string", "title": { "en": "Error", "nl": "Fout" }, "example": "Robot vastgelopen" }
+  ],
+  "args": [{ "type": "device", "name": "device", "filter": "driver_id=vacuum" }]
+}

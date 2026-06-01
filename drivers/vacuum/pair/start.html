@@ -1,0 +1,30 @@
+<script type="application/javascript">
+  Homey.setTitle('Roborock koppelen');
+
+  function sendCode() {
+    var email = (document.getElementById('email').value || '').trim();
+    if (!email) { Homey.alert('Vul je Roborock e-mailadres in.'); return; }
+    var btn = document.getElementById('btn');
+    btn.disabled = true; btn.textContent = 'Code versturen...';
+    Homey.emit('request_code', { email: email }, function (err) {
+      btn.disabled = false; btn.textContent = 'Verstuur code';
+      if (err) { Homey.alert(typeof err === 'string' ? err : (err.message || 'Onbekende fout')); return; }
+      Homey.showView('code');
+    });
+  }
+</script>
+
+<header class="homey-header">
+  <h1 class="homey-title">Roborock-account</h1>
+  <p class="homey-subtitle">Log in met je Roborock-account. Je krijgt een verificatiecode per e-mail.</p>
+</header>
+
+<fieldset class="homey-form-fieldset">
+  <div class="homey-form-group">
+    <label class="homey-form-label" for="email">E-mailadres</label>
+    <input class="homey-form-input" id="email" type="email" inputmode="email"
+           autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="jij@voorbeeld.nl" />
+  </div>
+</fieldset>
+
+<button id="btn" class="homey-button-primary-full" onclick="sendCode()">Verstuur code</button>

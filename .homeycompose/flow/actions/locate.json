@@ -1,0 +1,5 @@
+{
+  "id": "locate",
+  "title": { "en": "Locate (beep)", "nl": "Zoek robot (piep)" },
+  "args": [{ "type": "device", "name": "device", "filter": "driver_id=vacuum" }]
+}

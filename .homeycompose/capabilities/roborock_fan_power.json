@@ -1,0 +1,16 @@
+{
+  "type": "enum",
+  "title": { "en": "Suction power", "nl": "Zuigkracht" },
+  "getable": true,
+  "setable": true,
+  "uiComponent": "picker",
+  "values": [
+    { "id": "quiet", "title": { "en": "Quiet", "nl": "Stil" } },
+    { "id": "balanced", "title": { "en": "Balanced", "nl": "Gebalanceerd" } },
+    { "id": "turbo", "title": { "en": "Turbo", "nl": "Turbo" } },
+    { "id": "max", "title": { "en": "Max", "nl": "Max" } },
+    { "id": "max_plus", "title": { "en": "Max+", "nl": "Max+" } },
+    { "id": "smart_mode", "title": { "en": "Smart", "nl": "Slim" } },
+    { "id": "custom", "title": { "en": "Custom", "nl": "Aangepast" } }
+  ]
+}

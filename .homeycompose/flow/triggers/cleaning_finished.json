@@ -1,0 +1,5 @@
+{
+  "id": "cleaning_finished",
+  "title": { "en": "Cleaning finished", "nl": "Schoonmaken klaar" },
+  "args": [{ "type": "device", "name": "device", "filter": "driver_id=vacuum" }]
+}

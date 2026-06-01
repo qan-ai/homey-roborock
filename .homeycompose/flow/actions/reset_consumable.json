@@ -1,0 +1,19 @@
+{
+  "id": "reset_consumable",
+  "title": { "en": "Reset consumable", "nl": "Reset verbruiksartikel" },
+  "titleFormatted": { "en": "Reset [[consumable]]", "nl": "Reset [[consumable]]" },
+  "args": [
+    { "type": "device", "name": "device", "filter": "driver_id=vacuum" },
+    {
+      "type": "dropdown",
+      "name": "consumable",
+      "title": { "en": "Consumable", "nl": "Verbruiksartikel" },
+      "values": [
+        { "id": "main_brush", "title": { "en": "Main brush", "nl": "Hoofdborstel" } },
+        { "id": "side_brush", "title": { "en": "Side brush", "nl": "Zijborstel" } },
+        { "id": "filter", "title": { "en": "Filter", "nl": "Filter" } },
+        { "id": "sensor", "title": { "en": "Sensors", "nl": "Sensoren" } }
+      ]
+    }
+  ]
+}

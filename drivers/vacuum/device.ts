@@ -1,0 +1,290 @@
+'use strict';
+
+import Homey from 'homey';
+import { RoborockLocalClient } from '../../lib/local-client';
+import { RoborockCloudClient } from '../../lib/cloud-client';
+import { discoverIps } from '../../lib/discovery';
+import { normalizeStatus, normalizeConsumable, FAN_KEY_TO_CODE, STATE_NAMES } from '../../lib/codes';
+
+const CONSUMABLE_FIELD: Record<string, string> = {
+  main_brush: 'main_brush_work_time',
+  side_brush: 'side_brush_work_time',
+  filter: 'filter_work_time',
+  sensor: 'sensor_dirty_time',
+};
+
+type TransportName = 'local' | 'cloud';
+interface Transport {
+  name: TransportName;
+  client: { sendCommand(m: string, p?: any, o?: any): Promise<any>; disconnect(): void };
+  timeout: number;
+}
+
+export default class RoborockVacuum extends Homey.Device {
+  private local: RoborockLocalClient | null = null;
+  private cloud: RoborockCloudClient | null = null;
+  private preferred: TransportName | null = null;
+
+  private pollTimer: ReturnType<typeof setInterval> | null = null;
+  private pollCount = 0;
+  private firstPollDone = false;
+  private lastState = -1;
+  private lastError = 0;
+
+  async onInit(): Promise<void> {
+    const localKey: string = this.getStoreValue('localKey');
+    const rriot = this.getStoreValue('rriot');
+    const duid = this.getData().id;
+    this.preferred = this.getStoreValue('transport') || null;
+
+    // Listeners (require an active transport).
+    this.registerCapabilityListener('vacuumcleaner_state', (value: string) => this.onStateSet(value));
+    this.registerCapabilityListener('roborock_fan_power', (value: string) => this.setFanPower(value));
+
+    // Build cloud transport (if we have the account creds).
+    if (rriot && rriot.u) {
+      this.cloud = new RoborockCloudClient(rriot, duid, localKey, (m, ...a) => this.log('[cloud]', m, ...a));
+    }
+
+    // Resolve local IP (setting → discovery).
+    let ip = this.getSetting('ip');
+    if (!ip) {
+      try {
+        const map = await discoverIps(5000);
+        if (map.get(duid)) {
+          ip = map.get(duid);
+          await this.setSettings({ ip }).catch(() => undefined);
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+    if (ip) this.local = new RoborockLocalClient(ip, localKey, (m, ...a) => this.log(m, ...a));
+
+    if (!this.local && !this.cloud) {
+      await this.setUnavailable('Geen verbinding mogelijk: stel een IP-adres in.').catch(() => undefined);
+      return;
+    }
+
+    await this.poll();
+    const interval = Math.max(10, Number(this.getSetting('poll_interval')) || 30);
+    this.pollTimer = this.homey.setInterval(() => this.poll(), interval * 1000);
+    this.log(`Roborock "${this.getName()}" gestart (transport: ${this.preferred ?? 'auto'})`);
+  }
+
+  // --- transport routing ---------------------------------------------------
+
+  private transports(): Transport[] {
+    const local: Transport | null = this.local ? { name: 'local', client: this.local, timeout: 6000 } : null;
+    const cloud: Transport | null = this.cloud ? { name: 'cloud', client: this.cloud, timeout: 10000 } : null;
+    const ordered = this.preferred === 'cloud' ? [cloud, local] : [local, cloud];
+    return ordered.filter((t): t is Transport => t !== null);
+  }
+
+  /** Query (await response) with local-first / cloud fallback; remembers the winner. */
+  private async query(method: string, params: unknown[] = []): Promise<any> {
+    let lastErr: Error | undefined;
+    for (const t of this.transports()) {
+      try {
+        const res = await t.client.sendCommand(method, params, { timeout: t.timeout });
+        if (this.preferred !== t.name) {
+          this.preferred = t.name;
+          await this.setStoreValue('transport', t.name).catch(() => undefined);
+          this.log(`transport → ${t.name}`);
+        }
+        return res;
+      } catch (e) {
+        lastErr = e as Error;
+      }
+    }
+    throw lastErr ?? new Error('geen transport beschikbaar');
+  }
+
+  /** Fire-and-forget action to the preferred transport only (avoids double execution). */
+  private async action(method: string, params: unknown[] = []): Promise<void> {
+    const list = this.transports();
+    if (!list.length) throw new Error('Geen verbinding.');
+    await list[0].client.sendCommand(method, params, { expectResponse: false });
+    this.homey.setTimeout(() => this.poll().catch(() => undefined), 1500);
+  }
+
+  // --- polling -------------------------------------------------------------
+
+  private async poll(): Promise<void> {
+    if (!this.local && !this.cloud) return;
+    try {
+      const raw = await this.query('get_status');
+      const s = normalizeStatus(raw);
+      await this.setAvailable().catch(() => undefined);
+
+      await this.safeSet('vacuumcleaner_state', s.homeyState);
+      if (s.battery !== null) {
+        await this.safeSet('measure_battery', s.battery);
+        await this.safeSet('alarm_battery', s.battery <= 20);
+      }
+      if (s.fanKey) await this.safeSet('roborock_fan_power', s.fanKey);
+      if (s.cleanAreaM2 !== null) await this.safeSet('roborock_clean_area', s.cleanAreaM2);
+      if (s.cleanTimeMin !== null) await this.safeSet('roborock_clean_time', s.cleanTimeMin);
+      await this.safeSet('roborock_error', s.errorCode === 0 ? STATE_NAMES[raw.state] ?? 'OK' : s.errorName);
+
+      const state: number = raw.state;
+      if (this.firstPollDone && state !== this.lastState) {
+        await this.trigger('status_changed', { status: STATE_NAMES[state] ?? String(state) });
+        if (s.docked && this.lastState !== 6 && this.lastState !== 15) {
+          await this.trigger('returned_to_dock', {});
+        }
+        if ([5, 11, 16, 17, 18].includes(this.lastState) && s.docked) {
+          await this.trigger('cleaning_finished', {});
+        }
+      }
+      if (this.firstPollDone && s.errorCode !== 0 && s.errorCode !== this.lastError) {
+        await this.trigger('error_occurred', { error: s.errorName });
+      }
+      this.lastState = state;
+      this.lastError = s.errorCode;
+
+      if (this.pollCount % 5 === 0) {
+        try {
+          const c = normalizeConsumable(await this.query('get_consumable'));
+          if (c.filterPct !== null) await this.safeSet('roborock_filter_life', c.filterPct);
+          if (c.mainBrushPct !== null) await this.safeSet('roborock_main_brush_life', c.mainBrushPct);
+          if (c.sideBrushPct !== null) await this.safeSet('roborock_side_brush_life', c.sideBrushPct);
+          if (c.sensorPct !== null) await this.safeSet('roborock_sensor_life', c.sensorPct);
+        } catch {
+          /* best-effort */
+        }
+      }
+
+      this.pollCount++;
+      this.firstPollDone = true;
+    } catch (err) {
+      this.log('poll mislukt', (err as Error).message);
+      await this.setUnavailable('Stofzuiger niet bereikbaar.').catch(() => undefined);
+    }
+  }
+
+  // --- flow / capability commands -----------------------------------------
+
+  private async onStateSet(value: string): Promise<void> {
+    switch (value) {
+      case 'cleaning':
+      case 'spot_cleaning':
+        return this.action('app_start');
+      case 'docked':
+      case 'charging':
+        return this.action('app_charge');
+      case 'stopped':
+        return this.action('app_stop');
+      default:
+        return undefined;
+    }
+  }
+
+  async startCleaning(): Promise<void> {
+    return this.action('app_start');
+  }
+  async pauseCleaning(): Promise<void> {
+    return this.action('app_pause');
+  }
+  async stopCleaning(): Promise<void> {
+    return this.action('app_stop');
+  }
+  async returnToDock(): Promise<void> {
+    return this.action('app_charge');
+  }
+  async locate(): Promise<void> {
+    return this.action('find_me');
+  }
+  async setFanPower(key: string): Promise<void> {
+    const code = FAN_KEY_TO_CODE[key];
+    if (code === undefined) throw new Error(`Onbekende zuigkracht: ${key}`);
+    await this.action('set_custom_mode', [code]);
+    await this.safeSet('roborock_fan_power', key);
+  }
+  async cleanRoom(segmentId: number): Promise<void> {
+    return this.action('app_segment_clean', [{ segments: [segmentId], repeat: 1 }]);
+  }
+  async resetConsumable(type: string): Promise<void> {
+    const field = CONSUMABLE_FIELD[type];
+    if (!field) throw new Error(`Onbekend verbruiksartikel: ${type}`);
+    return this.action('reset_consumable', [field]);
+  }
+
+  async roomAutocomplete(query: string): Promise<{ name: string; id: string }[]> {
+    if (!this.local && !this.cloud) return [];
+    try {
+      const mapping: any[] = await this.query('get_room_mapping');
+      const named: { id: number | string; name: string }[] = this.getStoreValue('rooms') || [];
+      const nameById = new Map(named.map((r) => [String(r.id), r.name]));
+      const items = (Array.isArray(mapping) ? mapping : []).map((r: any) => {
+        const segId = Array.isArray(r) ? r[0] : r;
+        const iotId = Array.isArray(r) ? r[1] : undefined;
+        const name = (iotId !== undefined && nameById.get(String(iotId))) || `Kamer ${segId}`;
+        return { name, id: String(segId) };
+      });
+      const q = (query || '').toLowerCase();
+      return items.filter((i) => i.name.toLowerCase().includes(q));
+    } catch {
+      return [];
+    }
+  }
+
+  isCleaningNow(): boolean {
+    return [5, 11, 16, 17, 18].includes(this.lastState);
+  }
+  isDockedNow(): boolean {
+    return [8, 100, 6, 15].includes(this.lastState);
+  }
+
+  // --- plumbing ------------------------------------------------------------
+
+  private async trigger(id: string, tokens: Record<string, unknown>): Promise<void> {
+    await this.homey.flow
+      .getDeviceTriggerCard(id)
+      .trigger(this, tokens)
+      .catch((e) => this.error(`trigger ${id}`, e));
+  }
+
+  private async safeSet(capability: string, value: unknown): Promise<void> {
+    if (!this.hasCapability(capability)) return;
+    if (this.getCapabilityValue(capability) === value) return;
+    await this.setCapabilityValue(capability, value as any).catch((e) => this.error(`set ${capability}`, e));
+  }
+
+  async onSettings({ changedKeys }: { changedKeys: string[] }): Promise<void> {
+    if (changedKeys.includes('ip')) {
+      const ip = this.getSetting('ip');
+      const localKey: string = this.getStoreValue('localKey');
+      if (ip) {
+        if (this.local) this.local.setHost(ip);
+        else this.local = new RoborockLocalClient(ip, localKey, (m, ...a) => this.log(m, ...a));
+        // Re-evaluate transport preference next poll.
+        this.preferred = this.getStoreValue('transport') || null;
+        await this.setAvailable().catch(() => undefined);
+        this.homey.setTimeout(() => this.poll().catch(() => undefined), 500);
+      }
+    }
+    if (changedKeys.includes('poll_interval')) {
+      const interval = Math.max(10, Number(this.getSetting('poll_interval')) || 30);
+      if (this.pollTimer) this.homey.clearInterval(this.pollTimer);
+      this.pollTimer = this.homey.setInterval(() => this.poll(), interval * 1000);
+    }
+  }
+
+  async onUninit(): Promise<void> {
+    this.cleanup();
+  }
+  async onDeleted(): Promise<void> {
+    this.cleanup();
+  }
+  private cleanup(): void {
+    if (this.pollTimer) {
+      this.homey.clearInterval(this.pollTimer);
+      this.pollTimer = null;
+    }
+    this.local?.disconnect();
+    this.cloud?.disconnect();
+  }
+}
+
+module.exports = RoborockVacuum;

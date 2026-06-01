@@ -1,0 +1,14 @@
+{
+  "id": "clean_room",
+  "title": { "en": "Clean room", "nl": "Maak kamer schoon" },
+  "titleFormatted": { "en": "Clean [[room]]", "nl": "Maak [[room]] schoon" },
+  "args": [
+    { "type": "device", "name": "device", "filter": "driver_id=vacuum" },
+    {
+      "type": "autocomplete",
+      "name": "room",
+      "title": { "en": "Room", "nl": "Kamer" },
+      "placeholder": { "en": "Pick a room", "nl": "Kies een kamer" }
+    }
+  ]
+}

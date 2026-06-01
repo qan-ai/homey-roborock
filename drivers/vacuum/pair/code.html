@@ -1,0 +1,30 @@
+<script type="application/javascript">
+  Homey.setTitle('Verificatiecode');
+
+  function login() {
+    var code = (document.getElementById('code').value || '').trim();
+    if (!code) { Homey.alert('Vul de code uit je e-mail in.'); return; }
+    var btn = document.getElementById('btn');
+    btn.disabled = true; btn.textContent = 'Inloggen...';
+    Homey.emit('code_login', { code: code }, function (err) {
+      btn.disabled = false; btn.textContent = 'Inloggen';
+      if (err) { Homey.alert(typeof err === 'string' ? err : (err.message || 'Onbekende fout')); return; }
+      Homey.showView('list_devices');
+    });
+  }
+</script>
+
+<header class="homey-header">
+  <h1 class="homey-title">Verificatiecode</h1>
+  <p class="homey-subtitle">Voer de code in die je per e-mail hebt ontvangen.</p>
+</header>
+
+<fieldset class="homey-form-fieldset">
+  <div class="homey-form-group">
+    <label class="homey-form-label" for="code">Code</label>
+    <input class="homey-form-input" id="code" type="text" inputmode="numeric"
+           autocomplete="one-time-code" autocapitalize="off" spellcheck="false" placeholder="123456" />
+  </div>
+</fieldset>
+
+<button id="btn" class="homey-button-primary-full" onclick="login()">Inloggen</button>

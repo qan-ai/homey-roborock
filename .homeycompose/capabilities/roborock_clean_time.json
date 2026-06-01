@@ -1,0 +1,10 @@
+{
+  "type": "number",
+  "title": { "en": "Cleaning time", "nl": "Schoonmaaktijd" },
+  "getable": true,
+  "setable": false,
+  "units": { "en": "min" },
+  "decimals": 0,
+  "uiComponent": "sensor",
+  "icon": "/assets/icon.svg"
+}

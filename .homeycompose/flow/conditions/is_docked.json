@@ -1,0 +1,5 @@
+{
+  "id": "is_docked",
+  "title": { "en": "Is !{{docked|not docked}}", "nl": "Is !{{op de dock|niet op de dock}}" },
+  "args": [{ "type": "device", "name": "device", "filter": "driver_id=vacuum" }]
+}

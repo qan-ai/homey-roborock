@@ -1,0 +1,52 @@
+{
+  "id": "vacuum",
+  "name": { "en": "Roborock Vacuum", "nl": "Roborock Stofzuiger" },
+  "class": "vacuumcleaner",
+  "energy": { "batteries": ["INTERNAL"] },
+  "capabilities": [
+    "vacuumcleaner_state",
+    "measure_battery",
+    "alarm_battery",
+    "roborock_fan_power",
+    "roborock_error",
+    "roborock_clean_area",
+    "roborock_clean_time",
+    "roborock_filter_life",
+    "roborock_main_brush_life",
+    "roborock_side_brush_life",
+    "roborock_sensor_life"
+  ],
+  "platforms": ["local"],
+  "connectivity": ["lan"],
+  "images": {
+    "small": "/drivers/vacuum/assets/images/small.png",
+    "large": "/drivers/vacuum/assets/images/large.png",
+    "xlarge": "/drivers/vacuum/assets/images/xlarge.png"
+  },
+  "pair": [
+    { "id": "start", "navigation": { "next": "code" } },
+    { "id": "code", "navigation": { "next": "list_devices" } },
+    { "id": "list_devices", "template": "list_devices", "navigation": { "next": "add_devices" } },
+    { "id": "add_devices", "template": "add_devices" }
+  ],
+  "settings": [
+    {
+      "id": "ip",
+      "type": "text",
+      "label": { "en": "IP address", "nl": "IP-adres" },
+      "value": "",
+      "hint": {
+        "en": "LAN IP of the vacuum. Reserve it in your router (DHCP) so it stays fixed.",
+        "nl": "LAN-IP van de stofzuiger. Reserveer het in je router (DHCP) zodat het vast blijft."
+      }
+    },
+    {
+      "id": "poll_interval",
+      "type": "number",
+      "label": { "en": "Refresh interval (s)", "nl": "Verversinterval (s)" },
+      "value": 30,
+      "min": 10,
+      "max": 600
+    }
+  ]
+}

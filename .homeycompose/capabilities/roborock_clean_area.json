@@ -1,0 +1,10 @@
+{
+  "type": "number",
+  "title": { "en": "Cleaned area", "nl": "Schoongemaakt oppervlak" },
+  "getable": true,
+  "setable": false,
+  "units": { "en": "m²" },
+  "decimals": 1,
+  "uiComponent": "sensor",
+  "icon": "/assets/icon.svg"
+}

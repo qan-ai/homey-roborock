@@ -1,0 +1,5 @@
+{
+  "id": "return_to_dock",
+  "title": { "en": "Return to dock", "nl": "Ga naar dock" },
+  "args": [{ "type": "device", "name": "device", "filter": "driver_id=vacuum" }]
+}
