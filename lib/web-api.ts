@@ -114,6 +114,9 @@ export class RoborockWebApi {
     });
     if (json.code !== 200) {
       if (json.code === 2008) throw new RoborockApiError(2008, 'Account bestaat niet.');
+      if (json.code === 9002) {
+        throw new RoborockApiError(9002, 'Te veel code-aanvragen bij Roborock. Wacht ~15 minuten en probeer dan opnieuw (1x).');
+      }
       throw new RoborockApiError(json.code, `${json.msg} (code ${json.code})`);
     }
   }
