@@ -6,6 +6,11 @@
       "id": "device",
       "type": "autocomplete",
       "title": { "en": "Vacuum", "nl": "Stofzuiger" }
+    },
+    {
+      "id": "map",
+      "type": "autocomplete",
+      "title": { "en": "Map (multi-level)", "nl": "Kaart (verdieping)" }
     }
   ],
   "api": {

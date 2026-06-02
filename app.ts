@@ -20,6 +20,17 @@ export default class RoborockApp extends Homey.App {
           .map((d) => ({ name: d.getName(), id: d.getData().id }))
           .filter((i) => i.name.toLowerCase().includes((query || '').toLowerCase()));
       });
+      // Map list depends on the chosen device.
+      widget.registerSettingAutocompleteListener('map', async (query: string, settings: any) => {
+        const deviceId = settings?.device?.id;
+        const driver = this.homey.drivers.getDriver('vacuum');
+        const device: any = driver.getDevices().find((d) => d.getData().id === deviceId);
+        const base = [{ name: 'Actieve kaart', id: -1 }];
+        const maps = device ? await device.listMaps().catch(() => []) : [];
+        return base
+          .concat(maps.map((m: any) => ({ name: m.name, id: m.flag })))
+          .filter((i) => i.name.toLowerCase().includes((query || '').toLowerCase()));
+      });
     } catch (e) {
       this.error('widget autocomplete', e);
     }

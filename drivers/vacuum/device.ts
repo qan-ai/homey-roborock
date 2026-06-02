@@ -34,6 +34,7 @@ export default class RoborockVacuum extends Homey.Device {
   private local: RoborockLocalClient | null = null;
   private cloud: RoborockCloudClient | null = null;
   private preferred: TransportName | null = null;
+  private currentMapFlag: number | null = null;
 
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private pollCount = 0;
@@ -320,8 +321,21 @@ export default class RoborockVacuum extends Homey.Device {
     return this.action('app_spot');
   }
 
-  async cleanRoom(segmentId: number, passes = 1): Promise<void> {
+  async cleanRoom(segmentId: number, passes = 1, mapFlag?: number): Promise<void> {
+    await this.ensureMapLoaded(mapFlag);
     return this.action('app_segment_clean', [{ segments: [segmentId], repeat: passes }]);
+  }
+
+  /** Load a specific saved map before cleaning (needed for multi-level homes). */
+  private async ensureMapLoaded(flag?: number): Promise<void> {
+    if (flag === undefined || flag === null || this.currentMapFlag === flag) return;
+    try {
+      await this.query('load_multi_map', [flag]);
+      this.currentMapFlag = flag;
+      await new Promise((r) => this.homey.setTimeout(r, 5000)); // give the robot time to switch
+    } catch (e) {
+      this.log('load_multi_map mislukt', (e as Error).message);
+    }
   }
   async cleanRooms(names: string, passes = 1): Promise<void> {
     const ids = await this.resolveRoomIds(names);
@@ -409,7 +423,20 @@ export default class RoborockVacuum extends Homey.Device {
 
   // --- map (for the dashboard widget) -------------------------------------
 
-  async getMapData(): Promise<{
+  /** List the saved (multi-level) maps: [{ flag, name }]. */
+  async listMaps(): Promise<{ flag: number; name: string }[]> {
+    try {
+      const res = await this.query('get_multi_maps_list');
+      const info: any[] = res?.map_info || res?.[0]?.map_info || [];
+      return info
+        .map((m) => ({ flag: Number(m.mapFlag), name: m.name || `Kaart ${m.mapFlag}` }))
+        .filter((m) => !Number.isNaN(m.flag));
+    } catch {
+      return [];
+    }
+  }
+
+  async getMapData(mapFlag?: number): Promise<{
     png: string;
     width: number;
     height: number;
@@ -417,7 +444,11 @@ export default class RoborockVacuum extends Homey.Device {
     robot: { x: number; y: number } | null;
   }> {
     if (!this.cloud) throw new Error('Kaart vereist de cloud-verbinding; niet beschikbaar.');
-    const raw = await this.cloud.getMap(20000);
+    // A specific saved map can be fetched without switching the active map.
+    const raw =
+      mapFlag === undefined || mapFlag === null
+        ? await this.cloud.getMap(20000)
+        : await this.cloud.getSecured('get_multi_map', { map_index: mapFlag }, 20000);
     const parsed = parseMap(raw);
     const png = encodePng(parsed.width, parsed.height, parsed.rgba).toString('base64');
 

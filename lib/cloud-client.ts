@@ -261,16 +261,21 @@ export class RoborockCloudClient {
     }
   }
 
-  /** Fetch the raw (decompressed) map blob via the secured get_map_v1 command. */
-  async getMap(timeout = 15000): Promise<Buffer> {
+  /** Fetch the active map blob (get_map_v1). */
+  getMap(timeout = 15000): Promise<Buffer> {
+    return this.getSecured('get_map_v1', [], timeout);
+  }
+
+  /** Fetch a raw (decompressed) blob via a secured command (response on protocol 301). */
+  async getSecured(method: string, params: unknown[] | Record<string, unknown>, timeout = 15000): Promise<Buffer> {
     await this.connect();
     if (!this.client) throw new Error('cloud niet verbonden');
     const timestamp = Math.floor(Date.now() / 1000);
     const requestId = randInt(10000, 32767);
     const inner = JSON.stringify({
       id: requestId,
-      method: 'get_map_v1',
-      params: [],
+      method,
+      params,
       security: { endpoint: this.endpoint, nonce: this.nonceHex },
     });
     const payload = Buffer.from(JSON.stringify({ dps: { '101': inner }, t: timestamp }));

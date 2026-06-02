@@ -35,7 +35,7 @@
     <p id="msg" class="homey-text-regular">Kaart laden…</p>
 
     <script type="text/javascript">
-      let HOMEY, DEVICE, MAP, SCALE = 1;
+      let HOMEY, DEVICE, MAP, MAPFLAG, SCALE = 1;
       const cv = document.getElementById('cv');
       const ctx = cv.getContext('2d');
 
@@ -86,7 +86,9 @@
         if (!DEVICE) { setMsg('Kies een stofzuiger in de widget-instellingen.'); HOMEY.ready(); return; }
         setMsg('Kaart laden…');
         try {
-          MAP = await HOMEY.api('GET', '/map?deviceId=' + encodeURIComponent(DEVICE.id));
+          let uri = '/map?deviceId=' + encodeURIComponent(DEVICE.id);
+          if (MAPFLAG !== undefined && MAPFLAG !== null && MAPFLAG >= 0) uri += '&mapFlag=' + MAPFLAG;
+          MAP = await HOMEY.api('GET', uri);
           setMsg('');
           document.getElementById('bar').style.display = 'flex';
           draw();
@@ -99,7 +101,7 @@
       function clean(segmentId, name) {
         HOMEY.hapticFeedback && HOMEY.hapticFeedback();
         toast(name + ' wordt schoongemaakt…');
-        HOMEY.api('POST', '/clean', { deviceId: DEVICE.id, segmentId: segmentId })
+        HOMEY.api('POST', '/clean', { deviceId: DEVICE.id, segmentId: segmentId, mapFlag: MAPFLAG })
           .catch((e) => toast('Mislukt: ' + (e && e.message ? e.message : e)));
       }
 
@@ -118,7 +120,9 @@
 
       function onHomeyReady(Homey) {
         HOMEY = Homey;
-        DEVICE = Homey.getSettings().device || null;
+        const s = Homey.getSettings();
+        DEVICE = s.device || null;
+        MAPFLAG = s.map ? s.map.id : undefined;
         document.getElementById('full').addEventListener('click', () => clean('full', 'Volledig'));
         document.getElementById('refresh').addEventListener('click', load);
         load();
