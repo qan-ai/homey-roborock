@@ -35,6 +35,7 @@ export default class RoborockVacuum extends Homey.Device {
   private cloud: RoborockCloudClient | null = null;
   private preferred: TransportName | null = null;
   private currentMapFlag: number | null = null;
+  private targetTimer: ReturnType<typeof setTimeout> | null = null;
 
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private pollCount = 0;
@@ -55,16 +56,26 @@ export default class RoborockVacuum extends Homey.Device {
 
     // Limit the pickers to what this model actually supports.
     await this.applyPickerOptions();
+    await this.setStateLabels();
 
     // Listeners (require an active transport).
     this.registerCapabilityListener('vacuumcleaner_state', (value: string) => this.onStateSet(value));
     this.registerCapabilityListener('roborock_fan_power', (value: string) => this.setFanPower(value));
     this.registerCapabilityListener('roborock_mop_intensity', (value: string) => this.setMopIntensity(value));
     this.registerCapabilityListener('roborock_mop_mode', (value: string) => this.setMopMode(value));
+    // Debounced: only act ~2s after the picker settles (re-scrolling resets it).
     this.registerCapabilityListener('roborock_clean_target', (value: string) => {
-      if (value === 'full') return this.startCleaning();
-      const seg = Number(value);
-      return Number.isNaN(seg) ? Promise.resolve() : this.cleanRoom(seg, 1);
+      if (this.targetTimer) this.homey.clearTimeout(this.targetTimer);
+      this.targetTimer = this.homey.setTimeout(() => {
+        this.targetTimer = null;
+        if (value === 'full') {
+          this.startCleaning().catch((e) => this.error('clean_target full', e));
+        } else {
+          const seg = Number(value);
+          if (!Number.isNaN(seg)) this.cleanRoom(seg, 1).catch((e) => this.error('clean_target room', e));
+        }
+      }, 2000);
+      return Promise.resolve();
     });
 
     // Build cloud transport (if we have the account creds).
@@ -162,6 +173,21 @@ export default class RoborockVacuum extends Homey.Device {
     await set('roborock_fan_power', fan);
     await set('roborock_mop_intensity', water);
     await set('roborock_mop_mode', route);
+  }
+
+  /** Custom labels for the vacuum state (Busy / Ready / Returning to dock). */
+  private async setStateLabels(): Promise<void> {
+    if (!this.hasCapability('vacuumcleaner_state')) return;
+    const values = [
+      { id: 'cleaning', title: { en: 'Busy', nl: 'Bezig' } },
+      { id: 'spot_cleaning', title: { en: 'Busy', nl: 'Bezig' } },
+      { id: 'docked', title: { en: 'Returning to dock', nl: 'Terug naar laadstation' } },
+      { id: 'charging', title: { en: 'Charging', nl: 'Opladen' } },
+      { id: 'stopped', title: { en: 'Ready', nl: 'Gereed' } },
+    ];
+    await this.setCapabilityOptions('vacuumcleaner_state', { values }).catch((e) =>
+      this.error('opties vacuumcleaner_state', e),
+    );
   }
 
   // --- transport routing ---------------------------------------------------
@@ -536,6 +562,10 @@ export default class RoborockVacuum extends Homey.Device {
     if (this.pollTimer) {
       this.homey.clearInterval(this.pollTimer);
       this.pollTimer = null;
+    }
+    if (this.targetTimer) {
+      this.homey.clearTimeout(this.targetTimer);
+      this.targetTimer = null;
     }
     this.local?.disconnect();
     this.cloud?.disconnect();
