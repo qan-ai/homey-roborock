@@ -156,22 +156,23 @@ export default class RoborockVacuum extends Homey.Device {
       deep: { en: 'Deep', nl: 'Grondig' },
       smart_mode: { en: 'Smart (AI)', nl: 'Slim (AI)' },
     };
-    const fan = ['quiet', 'balanced', 'turbo', 'max'];
-    const water = ['low', 'medium', 'high', 'custom'];
+    const offFan = { en: 'No suction', nl: 'Niet zuigen' };
+    const offWater = { en: 'No mopping', nl: 'Niet dweilen' };
+    const fan = ['off', 'quiet', 'balanced', 'turbo', 'max'];
+    const water = ['off', 'low', 'medium', 'high', 'custom'];
     const route = ['fast', 'deep'];
     if (isMaster) {
       fan.push('smart_mode');
       water.push('smart_mode');
       route.push('smart_mode');
     }
-    const set = async (cap: string, ids: string[]): Promise<void> => {
+    const set = async (cap: string, ids: string[], offTitle?: { en: string; nl: string }): Promise<void> => {
       if (!this.hasCapability(cap)) return;
-      await this.setCapabilityOptions(cap, { values: ids.map((id) => ({ id, title: LBL[id] })) }).catch((e) =>
-        this.error(`opties ${cap}`, e),
-      );
+      const values = ids.map((id) => ({ id, title: id === 'off' && offTitle ? offTitle : LBL[id] }));
+      await this.setCapabilityOptions(cap, { values }).catch((e) => this.error(`opties ${cap}`, e));
     };
-    await set('roborock_fan_power', fan);
-    await set('roborock_mop_intensity', water);
+    await set('roborock_fan_power', fan, offFan);
+    await set('roborock_mop_intensity', water, offWater);
     await set('roborock_mop_mode', route);
   }
 
@@ -318,12 +319,18 @@ export default class RoborockVacuum extends Homey.Device {
   async setFanPower(key: string): Promise<void> {
     const code = FAN_KEY_TO_CODE[key];
     if (code === undefined) throw new Error(`Onbekende zuigkracht: ${key}`);
+    if (key === 'off' && this.getCapabilityValue('roborock_mop_intensity') === 'off') {
+      throw new Error('Zuigen en dweilen kunnen niet allebei uit staan.');
+    }
     await this.action('set_custom_mode', [code]);
     await this.safeSet('roborock_fan_power', key);
   }
   async setMopIntensity(key: string): Promise<void> {
     const code = MOP_INTENSITY_KEY_TO_CODE[key];
     if (code === undefined) throw new Error(`Onbekende waterhoeveelheid: ${key}`);
+    if (key === 'off' && this.getCapabilityValue('roborock_fan_power') === 'off') {
+      throw new Error('Zuigen en dweilen kunnen niet allebei uit staan.');
+    }
     await this.action('set_water_box_custom_mode', [code]);
     await this.safeSet('roborock_mop_intensity', key);
   }

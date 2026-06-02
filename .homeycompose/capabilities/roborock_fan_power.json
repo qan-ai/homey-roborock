@@ -5,6 +5,7 @@
   "setable": true,
   "uiComponent": "picker",
   "values": [
+    { "id": "off", "title": { "en": "No suction", "nl": "Niet zuigen" } },
     { "id": "quiet", "title": { "en": "Quiet", "nl": "Stil" } },
     { "id": "balanced", "title": { "en": "Balanced", "nl": "Gebalanceerd" } },
     { "id": "turbo", "title": { "en": "Turbo", "nl": "Turbo" } },
