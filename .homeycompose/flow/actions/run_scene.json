@@ -1,0 +1,18 @@
+{
+  "id": "run_scene",
+  "title": { "en": "Run routine", "nl": "Voer routine uit" },
+  "titleFormatted": { "en": "Run routine [[scene]]", "nl": "Voer routine [[scene]] uit" },
+  "hint": {
+    "en": "Runs a saved routine/task you created in the Roborock app (incl. zones, room order, settings).",
+    "nl": "Start een opgeslagen routine/taak die je in de Roborock-app hebt gemaakt (incl. zones, kamervolgorde, instellingen)."
+  },
+  "args": [
+    { "type": "device", "name": "device", "filter": "driver_id=vacuum" },
+    {
+      "type": "autocomplete",
+      "name": "scene",
+      "title": { "en": "Routine", "nl": "Routine" },
+      "placeholder": { "en": "Pick a routine", "nl": "Kies een routine" }
+    }
+  ]
+}

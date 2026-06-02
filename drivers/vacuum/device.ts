@@ -4,6 +4,7 @@ import Homey from 'homey';
 import { RoborockLocalClient } from '../../lib/local-client';
 import { RoborockCloudClient } from '../../lib/cloud-client';
 import { discoverIps } from '../../lib/discovery';
+import { getScenes, executeScene } from '../../lib/web-api';
 import {
   normalizeStatus,
   normalizeConsumable,
@@ -351,6 +352,30 @@ export default class RoborockVacuum extends Homey.Device {
     } catch {
       return [];
     }
+  }
+
+  // --- routines / scenes (cloud) ------------------------------------------
+
+  async sceneAutocomplete(query: string): Promise<{ name: string; id: string }[]> {
+    const rriot = this.getStoreValue('rriot');
+    if (!rriot) return [];
+    try {
+      const scenes = await getScenes(rriot, this.getData().id);
+      const q = (query || '').toLowerCase();
+      return scenes
+        .map((s) => ({ name: s.name, id: String(s.id) }))
+        .filter((i) => i.name.toLowerCase().includes(q));
+    } catch (e) {
+      this.log('scenes ophalen mislukt', (e as Error).message);
+      return [];
+    }
+  }
+
+  async runScene(sceneId: number): Promise<void> {
+    const rriot = this.getStoreValue('rriot');
+    if (!rriot) throw new Error('Geen account-gegevens beschikbaar voor routines.');
+    await executeScene(rriot, sceneId);
+    this.homey.setTimeout(() => this.poll().catch(() => undefined), 2000);
   }
 
   isCleaningNow(): boolean {

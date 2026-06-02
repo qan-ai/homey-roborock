@@ -65,6 +65,37 @@ export class RoborockApiError extends Error {
 function md5hex(s: string): string {
   return crypto.createHash('md5').update(s).digest('hex');
 }
+
+/** Builds a Hawk Authorization header for an IoT-API path (uses rriot creds only). */
+export function hawkAuthHeader(rriot: RRiot, path: string): string {
+  const ts = Math.floor(Date.now() / 1000);
+  const nonce = crypto.randomBytes(6).toString('base64url').slice(0, 8);
+  const prestr = [rriot.u, rriot.s, nonce, String(ts), md5hex(path), '', ''].join(':');
+  const mac = crypto.createHmac('sha256', rriot.h).update(prestr).digest('base64');
+  return `Hawk id="${rriot.u}", s="${rriot.s}", ts="${ts}", nonce="${nonce}", mac="${mac}"`;
+}
+
+export interface RoborockScene {
+  id: number;
+  name: string;
+}
+
+/** Lists the saved routines/scenes for a device (rriot creds only — no fresh login needed). */
+export async function getScenes(rriot: RRiot, deviceId: string): Promise<RoborockScene[]> {
+  const path = `/user/scene/device/${deviceId}`;
+  const res = await fetch(`${rriot.r.a}${path}`, { method: 'get', headers: { Authorization: hawkAuthHeader(rriot, path) } });
+  const json: any = await res.json();
+  if (!json.success) throw new RoborockApiError(json.code || 'err', JSON.stringify(json));
+  return (json.result || []).map((s: any) => ({ id: s.id, name: s.name }));
+}
+
+/** Triggers a saved routine/scene by id. */
+export async function executeScene(rriot: RRiot, sceneId: number): Promise<void> {
+  const path = `/user/scene/${sceneId}/execute`;
+  const res = await fetch(`${rriot.r.a}${path}`, { method: 'post', headers: { Authorization: hawkAuthHeader(rriot, path) } });
+  const json: any = await res.json();
+  if (!json.success) throw new RoborockApiError(json.code || 'err', JSON.stringify(json));
+}
 function md5base64(buf: Buffer): string {
   return crypto.createHash('md5').update(buf).digest('base64');
 }
@@ -160,14 +191,9 @@ export class RoborockWebApi {
 
     // 2) Hawk-signed request to the IoT API
     const rriot = userData.rriot;
-    const ts = Math.floor(Date.now() / 1000);
-    const nonce = crypto.randomBytes(6).toString('base64url').slice(0, 8);
-    const prestr = [rriot.u, rriot.s, nonce, String(ts), md5hex(`/user/homes/${homeId}`), '', ''].join(':');
-    const mac = crypto.createHmac('sha256', rriot.h).update(prestr).digest('base64');
-    const auth = `Hawk id="${rriot.u}", s="${rriot.s}", ts="${ts}", nonce="${nonce}", mac="${mac}"`;
     const homeRes = await fetch(`${rriot.r.a}/user/homes/${homeId}`, {
       method: 'get',
-      headers: { Authorization: auth },
+      headers: { Authorization: hawkAuthHeader(rriot, `/user/homes/${homeId}`) },
     });
     const home: any = await homeRes.json();
     if (!home.success) throw new RoborockApiError(home.code || 'err', JSON.stringify(home));

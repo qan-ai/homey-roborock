@@ -62,6 +62,14 @@ export default class RoborockDriver extends Homey.Driver {
       this.dev(args).cleanRooms(args.rooms, Number(args.passes) || 1),
     );
 
+    f.getActionCard('clean_all').registerRunListener((args) => this.dev(args).startCleaning());
+
+    const runScene = f.getActionCard('run_scene');
+    runScene.registerRunListener((args) => this.dev(args).runScene(Number(args.scene.id)));
+    runScene
+      .getArgument('scene')
+      .registerAutocompleteListener((query, args) => this.dev(args).sceneAutocomplete(query));
+
     f.getConditionCard('is_cleaning').registerRunListener((args) => this.dev(args).isCleaningNow());
     f.getConditionCard('is_docked').registerRunListener((args) => this.dev(args).isDockedNow());
   }

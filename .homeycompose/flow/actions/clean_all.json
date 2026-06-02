@@ -1,0 +1,5 @@
+{
+  "id": "clean_all",
+  "title": { "en": "Clean everything (full)", "nl": "Volledig schoonmaken" },
+  "args": [{ "type": "device", "name": "device", "filter": "driver_id=vacuum" }]
+}
