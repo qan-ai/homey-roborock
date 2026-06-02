@@ -9,10 +9,11 @@
       "name": "level",
       "title": { "en": "Water flow", "nl": "Waterhoeveelheid" },
       "values": [
-        { "id": "off", "title": { "en": "Off", "nl": "Uit" } },
         { "id": "low", "title": { "en": "Low", "nl": "Laag" } },
         { "id": "medium", "title": { "en": "Medium", "nl": "Gemiddeld" } },
-        { "id": "high", "title": { "en": "High", "nl": "Hoog" } }
+        { "id": "high", "title": { "en": "High", "nl": "Hoog" } },
+        { "id": "custom", "title": { "en": "Custom", "nl": "Aangepast" } },
+        { "id": "smart_mode", "title": { "en": "Smart (AI)", "nl": "Slim (AI)" } }
       ]
     }
   ]

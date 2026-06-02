@@ -13,8 +13,7 @@
         { "id": "balanced", "title": { "en": "Balanced", "nl": "Gebalanceerd" } },
         { "id": "turbo", "title": { "en": "Turbo", "nl": "Turbo" } },
         { "id": "max", "title": { "en": "Max", "nl": "Max" } },
-        { "id": "max_plus", "title": { "en": "Max+", "nl": "Max+" } },
-        { "id": "smart_mode", "title": { "en": "Smart", "nl": "Slim" } }
+        { "id": "smart_mode", "title": { "en": "Smart (AI)", "nl": "Slim (AI)" } }
       ]
     }
   ]

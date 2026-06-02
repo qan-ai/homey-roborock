@@ -174,12 +174,15 @@ export const MOP_INTENSITY_CODE_TO_KEY: Record<number, string> = {
   203: 'high',
   204: 'custom',
   207: 'custom',
+  209: 'smart_mode',
 };
 export const MOP_INTENSITY_KEY_TO_CODE: Record<string, number> = {
   off: 200,
   low: 201,
   medium: 202,
   high: 203,
+  custom: 204,
+  smart_mode: 209,
 };
 
 // --- mop mode / route -----------------------------------------------------
@@ -189,12 +192,15 @@ export const MOP_MODE_CODE_TO_KEY: Record<number, string> = {
   302: 'custom',
   303: 'deep_plus',
   304: 'fast',
+  306: 'smart_mode',
 };
 export const MOP_MODE_KEY_TO_CODE: Record<string, number> = {
   standard: 300,
   deep: 301,
+  custom: 302,
   deep_plus: 303,
   fast: 304,
+  smart_mode: 306,
 };
 
 // --- numeric helpers ------------------------------------------------------

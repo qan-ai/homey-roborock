@@ -9,10 +9,9 @@
       "name": "mode",
       "title": { "en": "Route", "nl": "Route" },
       "values": [
-        { "id": "standard", "title": { "en": "Standard", "nl": "Standaard" } },
+        { "id": "fast", "title": { "en": "Fast", "nl": "Snel" } },
         { "id": "deep", "title": { "en": "Deep", "nl": "Grondig" } },
-        { "id": "deep_plus", "title": { "en": "Deep+", "nl": "Grondig+" } },
-        { "id": "fast", "title": { "en": "Fast", "nl": "Snel" } }
+        { "id": "smart_mode", "title": { "en": "Smart (AI)", "nl": "Slim (AI)" } }
       ]
     }
   ]

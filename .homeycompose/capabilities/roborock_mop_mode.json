@@ -8,6 +8,8 @@
     { "id": "standard", "title": { "en": "Standard", "nl": "Standaard" } },
     { "id": "deep", "title": { "en": "Deep", "nl": "Grondig" } },
     { "id": "deep_plus", "title": { "en": "Deep+", "nl": "Grondig+" } },
-    { "id": "fast", "title": { "en": "Fast", "nl": "Snel" } }
+    { "id": "fast", "title": { "en": "Fast", "nl": "Snel" } },
+    { "id": "custom", "title": { "en": "Custom", "nl": "Aangepast" } },
+    { "id": "smart_mode", "title": { "en": "Smart (AI)", "nl": "Slim (AI)" } }
   ]
 }

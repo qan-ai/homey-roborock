@@ -419,17 +419,10 @@
                 }
               },
               {
-                "id": "max_plus",
-                "title": {
-                  "en": "Max+",
-                  "nl": "Max+"
-                }
-              },
-              {
                 "id": "smart_mode",
                 "title": {
-                  "en": "Smart",
-                  "nl": "Slim"
+                  "en": "Smart (AI)",
+                  "nl": "Slim (AI)"
                 }
               }
             ]
@@ -461,13 +454,6 @@
             },
             "values": [
               {
-                "id": "off",
-                "title": {
-                  "en": "Off",
-                  "nl": "Uit"
-                }
-              },
-              {
                 "id": "low",
                 "title": {
                   "en": "Low",
@@ -486,6 +472,20 @@
                 "title": {
                   "en": "High",
                   "nl": "Hoog"
+                }
+              },
+              {
+                "id": "custom",
+                "title": {
+                  "en": "Custom",
+                  "nl": "Aangepast"
+                }
+              },
+              {
+                "id": "smart_mode",
+                "title": {
+                  "en": "Smart (AI)",
+                  "nl": "Slim (AI)"
                 }
               }
             ]
@@ -517,10 +517,10 @@
             },
             "values": [
               {
-                "id": "standard",
+                "id": "fast",
                 "title": {
-                  "en": "Standard",
-                  "nl": "Standaard"
+                  "en": "Fast",
+                  "nl": "Snel"
                 }
               },
               {
@@ -531,17 +531,10 @@
                 }
               },
               {
-                "id": "deep_plus",
+                "id": "smart_mode",
                 "title": {
-                  "en": "Deep+",
-                  "nl": "Grondig+"
-                }
-              },
-              {
-                "id": "fast",
-                "title": {
-                  "en": "Fast",
-                  "nl": "Snel"
+                  "en": "Smart (AI)",
+                  "nl": "Slim (AI)"
                 }
               }
             ]
@@ -886,6 +879,20 @@
             "en": "High",
             "nl": "Hoog"
           }
+        },
+        {
+          "id": "custom",
+          "title": {
+            "en": "Custom",
+            "nl": "Aangepast"
+          }
+        },
+        {
+          "id": "smart_mode",
+          "title": {
+            "en": "Smart (AI)",
+            "nl": "Slim (AI)"
+          }
         }
       ]
     },
@@ -925,6 +932,20 @@
           "title": {
             "en": "Fast",
             "nl": "Snel"
+          }
+        },
+        {
+          "id": "custom",
+          "title": {
+            "en": "Custom",
+            "nl": "Aangepast"
+          }
+        },
+        {
+          "id": "smart_mode",
+          "title": {
+            "en": "Smart (AI)",
+            "nl": "Slim (AI)"
           }
         }
       ]

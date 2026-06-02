@@ -49,6 +49,9 @@ export default class RoborockVacuum extends Homey.Device {
       if (!this.hasCapability(cap)) await this.addCapability(cap).catch(() => undefined);
     }
 
+    // Limit the pickers to what this model actually supports.
+    await this.applyPickerOptions();
+
     // Listeners (require an active transport).
     this.registerCapabilityListener('vacuumcleaner_state', (value: string) => this.onStateSet(value));
     this.registerCapabilityListener('roborock_fan_power', (value: string) => this.setFanPower(value));
@@ -84,6 +87,43 @@ export default class RoborockVacuum extends Homey.Device {
     const interval = Math.max(10, Number(this.getSetting('poll_interval')) || 30);
     this.pollTimer = this.homey.setInterval(() => this.poll(), interval * 1000);
     this.log(`Roborock "${this.getName()}" gestart (transport: ${this.preferred ?? 'auto'})`);
+  }
+
+  /** Restrict the enum pickers to the values this model supports. */
+  private async applyPickerOptions(): Promise<void> {
+    const model = String(this.getStoreValue('model') || '');
+    const isMaster = /a117/i.test(model) || /master/i.test(this.getName());
+
+    const LBL: Record<string, { en: string; nl: string }> = {
+      quiet: { en: 'Quiet', nl: 'Stil' },
+      balanced: { en: 'Balanced', nl: 'Gebalanceerd' },
+      turbo: { en: 'Turbo', nl: 'Turbo' },
+      max: { en: 'Max', nl: 'Max' },
+      low: { en: 'Low', nl: 'Laag' },
+      medium: { en: 'Medium', nl: 'Gemiddeld' },
+      high: { en: 'High', nl: 'Hoog' },
+      custom: { en: 'Custom', nl: 'Aangepast' },
+      fast: { en: 'Fast', nl: 'Snel' },
+      deep: { en: 'Deep', nl: 'Grondig' },
+      smart_mode: { en: 'Smart (AI)', nl: 'Slim (AI)' },
+    };
+    const fan = ['quiet', 'balanced', 'turbo', 'max'];
+    const water = ['low', 'medium', 'high', 'custom'];
+    const route = ['fast', 'deep'];
+    if (isMaster) {
+      fan.push('smart_mode');
+      water.push('smart_mode');
+      route.push('smart_mode');
+    }
+    const set = async (cap: string, ids: string[]): Promise<void> => {
+      if (!this.hasCapability(cap)) return;
+      await this.setCapabilityOptions(cap, { values: ids.map((id) => ({ id, title: LBL[id] })) }).catch((e) =>
+        this.error(`opties ${cap}`, e),
+      );
+    };
+    await set('roborock_fan_power', fan);
+    await set('roborock_mop_intensity', water);
+    await set('roborock_mop_mode', route);
   }
 
   // --- transport routing ---------------------------------------------------
