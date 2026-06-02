@@ -1,0 +1,5 @@
+{
+  "id": "spot_clean",
+  "title": { "en": "Spot clean", "nl": "Spot-reiniging" },
+  "args": [{ "type": "device", "name": "device", "filter": "driver_id=vacuum" }]
+}

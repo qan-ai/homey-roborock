@@ -166,21 +166,35 @@ export const FAN_KEY_TO_CODE: Record<string, number> = {
   smart_mode: 110,
 };
 
-// --- mop intensity (S7 / QRevo) ------------------------------------------
+// --- mop / water intensity (QRevo set: off/low/medium/high) ---------------
 export const MOP_INTENSITY_CODE_TO_KEY: Record<number, string> = {
   200: 'off',
-  201: 'mild',
-  202: 'moderate',
-  203: 'intense',
+  201: 'low',
+  202: 'medium',
+  203: 'high',
   204: 'custom',
   207: 'custom',
 };
 export const MOP_INTENSITY_KEY_TO_CODE: Record<string, number> = {
   off: 200,
-  mild: 201,
-  moderate: 202,
-  intense: 203,
-  custom: 204,
+  low: 201,
+  medium: 202,
+  high: 203,
+};
+
+// --- mop mode / route -----------------------------------------------------
+export const MOP_MODE_CODE_TO_KEY: Record<number, string> = {
+  300: 'standard',
+  301: 'deep',
+  302: 'custom',
+  303: 'deep_plus',
+  304: 'fast',
+};
+export const MOP_MODE_KEY_TO_CODE: Record<string, number> = {
+  standard: 300,
+  deep: 301,
+  deep_plus: 303,
+  fast: 304,
 };
 
 // --- numeric helpers ------------------------------------------------------
@@ -201,11 +215,15 @@ export interface NormalizedStatus {
   cleanTimeMin: number | null;
   charging: boolean;
   docked: boolean;
+  mopIntensityKey: string | null;
+  mopModeKey: string | null;
 }
 
 export function normalizeStatus(raw: any): NormalizedStatus {
   const state: number | undefined = raw?.state;
   const fanCode: number | undefined = raw?.fan_power;
+  const waterCode: number | undefined = raw?.water_box_mode;
+  const mopModeCode: number | undefined = raw?.mop_mode;
   const errorCode: number = raw?.error_code ?? 0;
   return {
     homeyState: stateToHomey(state),
@@ -218,6 +236,8 @@ export function normalizeStatus(raw: any): NormalizedStatus {
     cleanTimeMin: typeof raw?.clean_time === 'number' ? Math.round(raw.clean_time / 60) : null,
     charging: state === 8 || state === 100,
     docked: isDocked(state),
+    mopIntensityKey: waterCode !== undefined ? MOP_INTENSITY_CODE_TO_KEY[waterCode] ?? null : null,
+    mopModeKey: mopModeCode !== undefined ? MOP_MODE_CODE_TO_KEY[mopModeCode] ?? null : null,
   };
 }
 

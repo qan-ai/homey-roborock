@@ -8,6 +8,8 @@
     "measure_battery",
     "alarm_battery",
     "roborock_fan_power",
+    "roborock_mop_intensity",
+    "roborock_mop_mode",
     "roborock_error",
     "roborock_clean_area",
     "roborock_clean_time",

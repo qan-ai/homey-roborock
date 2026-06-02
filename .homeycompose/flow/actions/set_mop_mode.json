@@ -1,0 +1,19 @@
+{
+  "id": "set_mop_mode",
+  "title": { "en": "Set mop route", "nl": "Zet dweilroute" },
+  "titleFormatted": { "en": "Set mop route to [[mode]]", "nl": "Zet dweilroute op [[mode]]" },
+  "args": [
+    { "type": "device", "name": "device", "filter": "driver_id=vacuum" },
+    {
+      "type": "dropdown",
+      "name": "mode",
+      "title": { "en": "Route", "nl": "Route" },
+      "values": [
+        { "id": "standard", "title": { "en": "Standard", "nl": "Standaard" } },
+        { "id": "deep", "title": { "en": "Deep", "nl": "Grondig" } },
+        { "id": "deep_plus", "title": { "en": "Deep+", "nl": "Grondig+" } },
+        { "id": "fast", "title": { "en": "Fast", "nl": "Snel" } }
+      ]
+    }
+  ]
+}

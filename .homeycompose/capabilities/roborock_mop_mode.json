@@ -1,0 +1,13 @@
+{
+  "type": "enum",
+  "title": { "en": "Mop route", "nl": "Dweilroute" },
+  "getable": true,
+  "setable": true,
+  "uiComponent": "picker",
+  "values": [
+    { "id": "standard", "title": { "en": "Standard", "nl": "Standaard" } },
+    { "id": "deep", "title": { "en": "Deep", "nl": "Grondig" } },
+    { "id": "deep_plus", "title": { "en": "Deep+", "nl": "Grondig+" } },
+    { "id": "fast", "title": { "en": "Fast", "nl": "Snel" } }
+  ]
+}

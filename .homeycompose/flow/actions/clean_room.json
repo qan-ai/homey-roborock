@@ -1,7 +1,7 @@
 {
   "id": "clean_room",
   "title": { "en": "Clean room", "nl": "Maak kamer schoon" },
-  "titleFormatted": { "en": "Clean [[room]]", "nl": "Maak [[room]] schoon" },
+  "titleFormatted": { "en": "Clean [[room]] ([[passes]]x)", "nl": "Maak [[room]] schoon ([[passes]]x)" },
   "args": [
     { "type": "device", "name": "device", "filter": "driver_id=vacuum" },
     {
@@ -9,6 +9,16 @@
       "name": "room",
       "title": { "en": "Room", "nl": "Kamer" },
       "placeholder": { "en": "Pick a room", "nl": "Kies een kamer" }
+    },
+    {
+      "type": "dropdown",
+      "name": "passes",
+      "title": { "en": "Passes", "nl": "Passages" },
+      "value": "1",
+      "values": [
+        { "id": "1", "title": { "en": "1x", "nl": "1x" } },
+        { "id": "2", "title": { "en": "2x", "nl": "2x" } }
+      ]
     }
   ]
 }

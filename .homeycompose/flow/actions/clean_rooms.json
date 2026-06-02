@@ -1,0 +1,28 @@
+{
+  "id": "clean_rooms",
+  "title": { "en": "Clean multiple rooms", "nl": "Maak meerdere kamers schoon" },
+  "titleFormatted": { "en": "Clean rooms [[rooms]] ([[passes]]x)", "nl": "Maak kamers [[rooms]] schoon ([[passes]]x)" },
+  "hint": {
+    "en": "Comma-separated room names (as shown in 'Clean room'), in cleaning order.",
+    "nl": "Kamernamen gescheiden door komma's (zoals in 'Maak kamer schoon'), in schoonmaakvolgorde."
+  },
+  "args": [
+    { "type": "device", "name": "device", "filter": "driver_id=vacuum" },
+    {
+      "type": "text",
+      "name": "rooms",
+      "title": { "en": "Rooms", "nl": "Kamers" },
+      "placeholder": { "en": "Kitchen, Hallway", "nl": "Keuken, Gang" }
+    },
+    {
+      "type": "dropdown",
+      "name": "passes",
+      "title": { "en": "Passes", "nl": "Passages" },
+      "value": "1",
+      "values": [
+        { "id": "1", "title": { "en": "1x", "nl": "1x" } },
+        { "id": "2", "title": { "en": "2x", "nl": "2x" } }
+      ]
+    }
+  ]
+}

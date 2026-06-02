@@ -1,0 +1,13 @@
+{
+  "type": "enum",
+  "title": { "en": "Water flow", "nl": "Waterhoeveelheid" },
+  "getable": true,
+  "setable": true,
+  "uiComponent": "picker",
+  "values": [
+    { "id": "off", "title": { "en": "Off", "nl": "Uit" } },
+    { "id": "low", "title": { "en": "Low", "nl": "Laag" } },
+    { "id": "medium", "title": { "en": "Medium", "nl": "Gemiddeld" } },
+    { "id": "high", "title": { "en": "High", "nl": "Hoog" } }
+  ]
+}

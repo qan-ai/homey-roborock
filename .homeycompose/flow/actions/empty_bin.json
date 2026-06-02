@@ -1,0 +1,5 @@
+{
+  "id": "empty_bin",
+  "title": { "en": "Empty dustbin (dock)", "nl": "Stofbak legen (dock)" },
+  "args": [{ "type": "device", "name": "device", "filter": "driver_id=vacuum" }]
+}

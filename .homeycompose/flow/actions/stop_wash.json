@@ -1,0 +1,5 @@
+{
+  "id": "stop_wash",
+  "title": { "en": "Stop mop wash", "nl": "Stop mop wassen" },
+  "args": [{ "type": "device", "name": "device", "filter": "driver_id=vacuum" }]
+}

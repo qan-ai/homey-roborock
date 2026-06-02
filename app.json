@@ -147,8 +147,8 @@
           "nl": "Maak kamer schoon"
         },
         "titleFormatted": {
-          "en": "Clean [[room]]",
-          "nl": "Maak [[room]] schoon"
+          "en": "Clean [[room]] ([[passes]]x)",
+          "nl": "Maak [[room]] schoon ([[passes]]x)"
         },
         "args": [
           {
@@ -167,6 +167,104 @@
               "en": "Pick a room",
               "nl": "Kies een kamer"
             }
+          },
+          {
+            "type": "dropdown",
+            "name": "passes",
+            "title": {
+              "en": "Passes",
+              "nl": "Passages"
+            },
+            "value": "1",
+            "values": [
+              {
+                "id": "1",
+                "title": {
+                  "en": "1x",
+                  "nl": "1x"
+                }
+              },
+              {
+                "id": "2",
+                "title": {
+                  "en": "2x",
+                  "nl": "2x"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "clean_rooms",
+        "title": {
+          "en": "Clean multiple rooms",
+          "nl": "Maak meerdere kamers schoon"
+        },
+        "titleFormatted": {
+          "en": "Clean rooms [[rooms]] ([[passes]]x)",
+          "nl": "Maak kamers [[rooms]] schoon ([[passes]]x)"
+        },
+        "hint": {
+          "en": "Comma-separated room names (as shown in 'Clean room'), in cleaning order.",
+          "nl": "Kamernamen gescheiden door komma's (zoals in 'Maak kamer schoon'), in schoonmaakvolgorde."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vacuum"
+          },
+          {
+            "type": "text",
+            "name": "rooms",
+            "title": {
+              "en": "Rooms",
+              "nl": "Kamers"
+            },
+            "placeholder": {
+              "en": "Kitchen, Hallway",
+              "nl": "Keuken, Gang"
+            }
+          },
+          {
+            "type": "dropdown",
+            "name": "passes",
+            "title": {
+              "en": "Passes",
+              "nl": "Passages"
+            },
+            "value": "1",
+            "values": [
+              {
+                "id": "1",
+                "title": {
+                  "en": "1x",
+                  "nl": "1x"
+                }
+              },
+              {
+                "id": "2",
+                "title": {
+                  "en": "2x",
+                  "nl": "2x"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "empty_bin",
+        "title": {
+          "en": "Empty dustbin (dock)",
+          "nl": "Stofbak legen (dock)"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vacuum"
           }
         ]
       },
@@ -339,6 +437,132 @@
         ]
       },
       {
+        "id": "set_mop_intensity",
+        "title": {
+          "en": "Set water flow",
+          "nl": "Zet waterhoeveelheid"
+        },
+        "titleFormatted": {
+          "en": "Set water flow to [[level]]",
+          "nl": "Zet waterhoeveelheid op [[level]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vacuum"
+          },
+          {
+            "type": "dropdown",
+            "name": "level",
+            "title": {
+              "en": "Water flow",
+              "nl": "Waterhoeveelheid"
+            },
+            "values": [
+              {
+                "id": "off",
+                "title": {
+                  "en": "Off",
+                  "nl": "Uit"
+                }
+              },
+              {
+                "id": "low",
+                "title": {
+                  "en": "Low",
+                  "nl": "Laag"
+                }
+              },
+              {
+                "id": "medium",
+                "title": {
+                  "en": "Medium",
+                  "nl": "Gemiddeld"
+                }
+              },
+              {
+                "id": "high",
+                "title": {
+                  "en": "High",
+                  "nl": "Hoog"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "set_mop_mode",
+        "title": {
+          "en": "Set mop route",
+          "nl": "Zet dweilroute"
+        },
+        "titleFormatted": {
+          "en": "Set mop route to [[mode]]",
+          "nl": "Zet dweilroute op [[mode]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vacuum"
+          },
+          {
+            "type": "dropdown",
+            "name": "mode",
+            "title": {
+              "en": "Route",
+              "nl": "Route"
+            },
+            "values": [
+              {
+                "id": "standard",
+                "title": {
+                  "en": "Standard",
+                  "nl": "Standaard"
+                }
+              },
+              {
+                "id": "deep",
+                "title": {
+                  "en": "Deep",
+                  "nl": "Grondig"
+                }
+              },
+              {
+                "id": "deep_plus",
+                "title": {
+                  "en": "Deep+",
+                  "nl": "Grondig+"
+                }
+              },
+              {
+                "id": "fast",
+                "title": {
+                  "en": "Fast",
+                  "nl": "Snel"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "spot_clean",
+        "title": {
+          "en": "Spot clean",
+          "nl": "Spot-reiniging"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vacuum"
+          }
+        ]
+      },
+      {
         "id": "start_cleaning",
         "title": {
           "en": "Start cleaning",
@@ -357,6 +581,34 @@
         "title": {
           "en": "Stop",
           "nl": "Stop"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vacuum"
+          }
+        ]
+      },
+      {
+        "id": "stop_wash",
+        "title": {
+          "en": "Stop mop wash",
+          "nl": "Stop mop wassen"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vacuum"
+          }
+        ]
+      },
+      {
+        "id": "wash_mop",
+        "title": {
+          "en": "Wash mop (dock)",
+          "nl": "Mop wassen (dock)"
         },
         "args": [
           {
@@ -386,6 +638,8 @@
         "measure_battery",
         "alarm_battery",
         "roborock_fan_power",
+        "roborock_mop_intensity",
+        "roborock_mop_mode",
         "roborock_error",
         "roborock_clean_area",
         "roborock_clean_time",
@@ -594,6 +848,86 @@
       "max": 100,
       "uiComponent": "sensor",
       "icon": "/assets/icon.svg"
+    },
+    "roborock_mop_intensity": {
+      "type": "enum",
+      "title": {
+        "en": "Water flow",
+        "nl": "Waterhoeveelheid"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker",
+      "values": [
+        {
+          "id": "off",
+          "title": {
+            "en": "Off",
+            "nl": "Uit"
+          }
+        },
+        {
+          "id": "low",
+          "title": {
+            "en": "Low",
+            "nl": "Laag"
+          }
+        },
+        {
+          "id": "medium",
+          "title": {
+            "en": "Medium",
+            "nl": "Gemiddeld"
+          }
+        },
+        {
+          "id": "high",
+          "title": {
+            "en": "High",
+            "nl": "Hoog"
+          }
+        }
+      ]
+    },
+    "roborock_mop_mode": {
+      "type": "enum",
+      "title": {
+        "en": "Mop route",
+        "nl": "Dweilroute"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker",
+      "values": [
+        {
+          "id": "standard",
+          "title": {
+            "en": "Standard",
+            "nl": "Standaard"
+          }
+        },
+        {
+          "id": "deep",
+          "title": {
+            "en": "Deep",
+            "nl": "Grondig"
+          }
+        },
+        {
+          "id": "deep_plus",
+          "title": {
+            "en": "Deep+",
+            "nl": "Grondig+"
+          }
+        },
+        {
+          "id": "fast",
+          "title": {
+            "en": "Fast",
+            "nl": "Snel"
+          }
+        }
+      ]
     },
     "roborock_sensor_life": {
       "type": "number",

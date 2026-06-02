@@ -1,0 +1,5 @@
+{
+  "id": "wash_mop",
+  "title": { "en": "Wash mop (dock)", "nl": "Mop wassen (dock)" },
+  "args": [{ "type": "device", "name": "device", "filter": "driver_id=vacuum" }]
+}

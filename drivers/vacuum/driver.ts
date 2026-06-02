@@ -39,15 +39,28 @@ export default class RoborockDriver extends Homey.Driver {
     f.getActionCard('locate').registerRunListener((args) => this.dev(args).locate());
 
     f.getActionCard('set_fan_power').registerRunListener((args) => this.dev(args).setFanPower(args.fan));
+    f.getActionCard('set_mop_intensity').registerRunListener((args) => this.dev(args).setMopIntensity(args.level));
+    f.getActionCard('set_mop_mode').registerRunListener((args) => this.dev(args).setMopMode(args.mode));
     f.getActionCard('reset_consumable').registerRunListener((args) =>
       this.dev(args).resetConsumable(args.consumable),
     );
 
+    f.getActionCard('empty_bin').registerRunListener((args) => this.dev(args).emptyBin());
+    f.getActionCard('wash_mop').registerRunListener((args) => this.dev(args).washMop());
+    f.getActionCard('stop_wash').registerRunListener((args) => this.dev(args).stopWash());
+    f.getActionCard('spot_clean').registerRunListener((args) => this.dev(args).spotClean());
+
     const cleanRoom = f.getActionCard('clean_room');
-    cleanRoom.registerRunListener((args) => this.dev(args).cleanRoom(Number(args.room.id)));
+    cleanRoom.registerRunListener((args) =>
+      this.dev(args).cleanRoom(Number(args.room.id), Number(args.passes) || 1),
+    );
     cleanRoom
       .getArgument('room')
       .registerAutocompleteListener((query, args) => this.dev(args).roomAutocomplete(query));
+
+    f.getActionCard('clean_rooms').registerRunListener((args) =>
+      this.dev(args).cleanRooms(args.rooms, Number(args.passes) || 1),
+    );
 
     f.getConditionCard('is_cleaning').registerRunListener((args) => this.dev(args).isCleaningNow());
     f.getConditionCard('is_docked').registerRunListener((args) => this.dev(args).isDockedNow());

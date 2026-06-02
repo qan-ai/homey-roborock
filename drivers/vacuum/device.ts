@@ -4,7 +4,14 @@ import Homey from 'homey';
 import { RoborockLocalClient } from '../../lib/local-client';
 import { RoborockCloudClient } from '../../lib/cloud-client';
 import { discoverIps } from '../../lib/discovery';
-import { normalizeStatus, normalizeConsumable, FAN_KEY_TO_CODE, STATE_NAMES } from '../../lib/codes';
+import {
+  normalizeStatus,
+  normalizeConsumable,
+  FAN_KEY_TO_CODE,
+  MOP_INTENSITY_KEY_TO_CODE,
+  MOP_MODE_KEY_TO_CODE,
+  STATE_NAMES,
+} from '../../lib/codes';
 
 const CONSUMABLE_FIELD: Record<string, string> = {
   main_brush: 'main_brush_work_time',
@@ -37,9 +44,16 @@ export default class RoborockVacuum extends Homey.Device {
     const duid = this.getData().id;
     this.preferred = this.getStoreValue('transport') || null;
 
+    // Migration: add capabilities introduced after this device was paired.
+    for (const cap of ['roborock_mop_intensity', 'roborock_mop_mode']) {
+      if (!this.hasCapability(cap)) await this.addCapability(cap).catch(() => undefined);
+    }
+
     // Listeners (require an active transport).
     this.registerCapabilityListener('vacuumcleaner_state', (value: string) => this.onStateSet(value));
     this.registerCapabilityListener('roborock_fan_power', (value: string) => this.setFanPower(value));
+    this.registerCapabilityListener('roborock_mop_intensity', (value: string) => this.setMopIntensity(value));
+    this.registerCapabilityListener('roborock_mop_mode', (value: string) => this.setMopMode(value));
 
     // Build cloud transport (if we have the account creds).
     if (rriot && rriot.u) {
@@ -123,6 +137,8 @@ export default class RoborockVacuum extends Homey.Device {
         await this.safeSet('alarm_battery', s.battery <= 20);
       }
       if (s.fanKey) await this.safeSet('roborock_fan_power', s.fanKey);
+      if (s.mopIntensityKey) await this.safeSet('roborock_mop_intensity', s.mopIntensityKey);
+      if (s.mopModeKey) await this.safeSet('roborock_mop_mode', s.mopModeKey);
       if (s.cleanAreaM2 !== null) await this.safeSet('roborock_clean_area', s.cleanAreaM2);
       if (s.cleanTimeMin !== null) await this.safeSet('roborock_clean_time', s.cleanTimeMin);
       await this.safeSet('roborock_error', s.errorCode === 0 ? STATE_NAMES[raw.state] ?? 'OK' : s.errorName);
@@ -201,9 +217,77 @@ export default class RoborockVacuum extends Homey.Device {
     await this.action('set_custom_mode', [code]);
     await this.safeSet('roborock_fan_power', key);
   }
-  async cleanRoom(segmentId: number): Promise<void> {
-    return this.action('app_segment_clean', [{ segments: [segmentId], repeat: 1 }]);
+  async setMopIntensity(key: string): Promise<void> {
+    const code = MOP_INTENSITY_KEY_TO_CODE[key];
+    if (code === undefined) throw new Error(`Onbekende waterhoeveelheid: ${key}`);
+    await this.action('set_water_box_custom_mode', [code]);
+    await this.safeSet('roborock_mop_intensity', key);
   }
+  async setMopMode(key: string): Promise<void> {
+    const code = MOP_MODE_KEY_TO_CODE[key];
+    if (code === undefined) throw new Error(`Onbekende dweilroute: ${key}`);
+    await this.action('set_mop_mode', [code]);
+    await this.safeSet('roborock_mop_mode', key);
+  }
+
+  async emptyBin(): Promise<void> {
+    return this.action('app_start_collect_dust');
+  }
+  async washMop(): Promise<void> {
+    return this.action('app_start_wash');
+  }
+  async stopWash(): Promise<void> {
+    return this.action('app_stop_wash');
+  }
+  async spotClean(): Promise<void> {
+    return this.action('app_spot');
+  }
+
+  async cleanRoom(segmentId: number, passes = 1): Promise<void> {
+    return this.action('app_segment_clean', [{ segments: [segmentId], repeat: passes }]);
+  }
+  async cleanRooms(names: string, passes = 1): Promise<void> {
+    const ids = await this.resolveRoomIds(names);
+    if (!ids.length) throw new Error('Geen geldige kamers gevonden.');
+    return this.action('app_segment_clean', [{ segments: ids, repeat: passes }]);
+  }
+
+  /** Resolve a comma-separated list of room names/ids → segment ids (in order). */
+  private async resolveRoomIds(input: string): Promise<number[]> {
+    const named: { id: number | string; name: string }[] = this.getStoreValue('rooms') || [];
+    const nameById = new Map(named.map((r) => [String(r.id), r.name.toLowerCase()]));
+    let mapping: any[] = [];
+    try {
+      mapping = await this.query('get_room_mapping');
+    } catch {
+      mapping = [];
+    }
+    // segmentId -> room name (via iot id)
+    const segToName = new Map<number, string>();
+    for (const r of Array.isArray(mapping) ? mapping : []) {
+      const segId = Array.isArray(r) ? Number(r[0]) : Number(r);
+      const iotId = Array.isArray(r) ? String(r[1]) : undefined;
+      const nm = iotId !== undefined ? nameById.get(iotId) : undefined;
+      if (nm) segToName.set(segId, nm);
+    }
+    const out: number[] = [];
+    for (const raw of input.split(',')) {
+      const token = raw.trim().toLowerCase();
+      if (!token) continue;
+      if (/^\d+$/.test(token)) {
+        out.push(Number(token)); // direct segment id
+        continue;
+      }
+      for (const [segId, nm] of segToName) {
+        if (nm === token) {
+          out.push(segId);
+          break;
+        }
+      }
+    }
+    return out;
+  }
+
   async resetConsumable(type: string): Promise<void> {
     const field = CONSUMABLE_FIELD[type];
     if (!field) throw new Error(`Onbekend verbruiksartikel: ${type}`);

@@ -1,0 +1,19 @@
+{
+  "id": "set_mop_intensity",
+  "title": { "en": "Set water flow", "nl": "Zet waterhoeveelheid" },
+  "titleFormatted": { "en": "Set water flow to [[level]]", "nl": "Zet waterhoeveelheid op [[level]]" },
+  "args": [
+    { "type": "device", "name": "device", "filter": "driver_id=vacuum" },
+    {
+      "type": "dropdown",
+      "name": "level",
+      "title": { "en": "Water flow", "nl": "Waterhoeveelheid" },
+      "values": [
+        { "id": "off", "title": { "en": "Off", "nl": "Uit" } },
+        { "id": "low", "title": { "en": "Low", "nl": "Laag" } },
+        { "id": "medium", "title": { "en": "Medium", "nl": "Gemiddeld" } },
+        { "id": "high", "title": { "en": "High", "nl": "Hoog" } }
+      ]
+    }
+  ]
+}
