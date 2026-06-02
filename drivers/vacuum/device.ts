@@ -5,6 +5,8 @@ import { RoborockLocalClient } from '../../lib/local-client';
 import { RoborockCloudClient } from '../../lib/cloud-client';
 import { discoverIps } from '../../lib/discovery';
 import { getScenes, executeScene } from '../../lib/web-api';
+import { parseMap } from '../../lib/map-parser';
+import { encodePng } from '../../lib/png';
 import {
   normalizeStatus,
   normalizeConsumable,
@@ -403,6 +405,45 @@ export default class RoborockVacuum extends Homey.Device {
       this.log('scenes ophalen mislukt', (e as Error).message);
       return [];
     }
+  }
+
+  // --- map (for the dashboard widget) -------------------------------------
+
+  async getMapData(): Promise<{
+    png: string;
+    width: number;
+    height: number;
+    rooms: { id: number; cx: number; cy: number; name: string }[];
+    robot: { x: number; y: number } | null;
+  }> {
+    if (!this.cloud) throw new Error('Kaart vereist de cloud-verbinding; niet beschikbaar.');
+    const raw = await this.cloud.getMap(20000);
+    const parsed = parseMap(raw);
+    const png = encodePng(parsed.width, parsed.height, parsed.rgba).toString('base64');
+
+    // segment id → room name
+    const named: { id: number | string; name: string }[] = this.getStoreValue('rooms') || [];
+    const nameByIot = new Map(named.map((r) => [String(r.id), r.name]));
+    let mapping: any[] = [];
+    try {
+      mapping = await this.query('get_room_mapping');
+    } catch {
+      mapping = [];
+    }
+    const segToName = new Map<number, string>();
+    for (const r of Array.isArray(mapping) ? mapping : []) {
+      const seg = Array.isArray(r) ? Number(r[0]) : Number(r);
+      const iot = Array.isArray(r) ? String(r[1]) : undefined;
+      const nm = iot !== undefined ? nameByIot.get(iot) : undefined;
+      if (nm) segToName.set(seg, nm);
+    }
+    const rooms = parsed.rooms.map((r) => ({
+      id: r.id,
+      cx: r.cx,
+      cy: r.cy,
+      name: segToName.get(r.id) || `Kamer ${r.id}`,
+    }));
+    return { png, width: parsed.width, height: parsed.height, rooms, robot: parsed.robot };
   }
 
   async runScene(sceneId: number): Promise<void> {

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body { margin: 0; padding: 0; overflow: hidden; }
+      #wrap { position: relative; width: 100%; }
+      #cv { width: 100%; display: block; touch-action: manipulation; }
+      #msg { padding: 16px; text-align: center; opacity: 0.75; }
+      #bar { display: flex; gap: 8px; padding: 8px; align-items: center; }
+      .btn {
+        flex: 0 0 auto; border: none; border-radius: 10px; padding: 8px 12px;
+        background: var(--homey-color-mono-200, #e6e8ec); color: var(--homey-color-mono-900, #1c1c1e);
+        font: inherit; cursor: pointer;
+      }
+      .btn-primary { background: #E84610; color: #fff; }
+      #toast {
+        position: absolute; left: 50%; transform: translateX(-50%); bottom: 10px;
+        background: rgba(0,0,0,.8); color:#fff; padding: 6px 12px; border-radius: 8px;
+        font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none;
+      }
+      .spacer { flex: 1 1 auto; }
+    </style>
+  </head>
+  <body class="homey-widget">
+    <div id="bar" style="display:none">
+      <button class="btn btn-primary" id="full">Volledig</button>
+      <div class="spacer"></div>
+      <button class="btn" id="refresh">↻</button>
+    </div>
+    <div id="wrap">
+      <canvas id="cv" width="10" height="10"></canvas>
+      <div id="toast"></div>
+    </div>
+    <p id="msg" class="homey-text-regular">Kaart laden…</p>
+
+    <script type="text/javascript">
+      let HOMEY, DEVICE, MAP, SCALE = 1;
+      const cv = document.getElementById('cv');
+      const ctx = cv.getContext('2d');
+
+      function toast(t) {
+        const el = document.getElementById('toast');
+        el.textContent = t; el.style.opacity = 1;
+        setTimeout(() => { el.style.opacity = 0; }, 1800);
+      }
+      function setMsg(t) {
+        document.getElementById('msg').style.display = t ? 'block' : 'none';
+        document.getElementById('msg').textContent = t || '';
+      }
+
+      function draw() {
+        if (!MAP) return;
+        const img = new Image();
+        img.onload = () => {
+          const cssW = cv.clientWidth || 300;
+          SCALE = cssW / MAP.width;
+          const cssH = Math.round(MAP.height * SCALE);
+          cv.width = MAP.width; cv.height = MAP.height;
+          cv.style.height = cssH + 'px';
+          ctx.clearRect(0, 0, cv.width, cv.height);
+          ctx.drawImage(img, 0, 0);
+          // room labels
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          for (const r of MAP.rooms) {
+            ctx.beginPath();
+            ctx.fillStyle = 'rgba(0,0,0,0.55)';
+            ctx.arc(r.cx, r.cy, 11, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 11px sans-serif';
+            const label = r.name.length > 10 ? r.name.slice(0, 9) + '…' : r.name;
+            ctx.fillText(label, r.cx, r.cy + 22);
+            ctx.fillText('✦', r.cx, r.cy);
+          }
+          if (MAP.robot) {
+            ctx.beginPath(); ctx.fillStyle = '#E84610';
+            ctx.arc(MAP.robot.x, MAP.robot.y, 7, 0, Math.PI * 2); ctx.fill();
+            ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+          }
+          HOMEY.setHeight((document.getElementById('bar').offsetHeight || 0) + cssH);
+        };
+        img.src = 'data:image/png;base64,' + MAP.png;
+      }
+
+      async function load() {
+        if (!DEVICE) { setMsg('Kies een stofzuiger in de widget-instellingen.'); HOMEY.ready(); return; }
+        setMsg('Kaart laden…');
+        try {
+          MAP = await HOMEY.api('GET', '/map?deviceId=' + encodeURIComponent(DEVICE.id));
+          setMsg('');
+          document.getElementById('bar').style.display = 'flex';
+          draw();
+        } catch (e) {
+          setMsg('Kaart laden mislukt: ' + (e && e.message ? e.message : e));
+        }
+        HOMEY.ready();
+      }
+
+      function clean(segmentId, name) {
+        HOMEY.hapticFeedback && HOMEY.hapticFeedback();
+        toast(name + ' wordt schoongemaakt…');
+        HOMEY.api('POST', '/clean', { deviceId: DEVICE.id, segmentId: segmentId })
+          .catch((e) => toast('Mislukt: ' + (e && e.message ? e.message : e)));
+      }
+
+      cv.addEventListener('click', (ev) => {
+        if (!MAP) return;
+        const rect = cv.getBoundingClientRect();
+        const x = (ev.clientX - rect.left) / rect.width * MAP.width;
+        const y = (ev.clientY - rect.top) / rect.height * MAP.height;
+        let best = null, bestD = 1e9;
+        for (const r of MAP.rooms) {
+          const d = (r.cx - x) ** 2 + (r.cy - y) ** 2;
+          if (d < bestD) { bestD = d; best = r; }
+        }
+        if (best && bestD < (40 / SCALE) ** 2) clean(best.id, best.name);
+      });
+
+      function onHomeyReady(Homey) {
+        HOMEY = Homey;
+        DEVICE = Homey.getSettings().device || null;
+        document.getElementById('full').addEventListener('click', () => clean('full', 'Volledig'));
+        document.getElementById('refresh').addEventListener('click', load);
+        load();
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": { "en": "Vacuum map", "nl": "Stofzuiger-kaart" },
+  "height": 360,
+  "settings": [
+    {
+      "id": "device",
+      "type": "autocomplete",
+      "title": { "en": "Vacuum", "nl": "Stofzuiger" }
+    }
+  ],
+  "api": {
+    "getMap": { "method": "GET", "path": "/map" },
+    "cleanSegment": { "method": "POST", "path": "/clean" }
+  }
+}

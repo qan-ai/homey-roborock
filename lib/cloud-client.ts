@@ -14,6 +14,7 @@
  */
 
 import * as crypto from 'crypto';
+import * as zlib from 'zlib';
 import { connect, MqttClient } from 'mqtt';
 import { buildMessage, parseMessages, makeMessage, randInt } from './message';
 
@@ -48,6 +49,7 @@ interface Pending {
   resolve: (v: any) => void;
   reject: (e: Error) => void;
   timer: ReturnType<typeof setTimeout>;
+  protocol: number; // expected response protocol: 102 (normal) or 301 (secured/map)
 }
 
 export class RoborockCloudClient {
@@ -63,6 +65,7 @@ export class RoborockCloudClient {
   private ssl: boolean;
   private clientId: string;
   private endpoint: string;
+  private nonce: Buffer;
   private nonceHex: string;
 
   private client: MqttClient | null = null;
@@ -85,7 +88,8 @@ export class RoborockCloudClient {
 
     this.clientId = base62(crypto.randomBytes(16), 22);
     this.endpoint = crypto.createHash('md5').update(rriot.k).digest().subarray(8, 14).toString('base64');
-    this.nonceHex = crypto.randomBytes(16).toString('hex');
+    this.nonce = crypto.randomBytes(16);
+    this.nonceHex = this.nonce.toString('hex');
   }
 
   private get topicIn(): string {
@@ -182,7 +186,7 @@ export class RoborockCloudClient {
         this.pending.delete(requestId);
         reject(new Error(`id=${requestId} cloud-timeout voor ${method}`));
       }, opts.timeout ?? 10000);
-      this.pending.set(requestId, { resolve, reject, timer });
+      this.pending.set(requestId, { resolve, reject, timer, protocol: 102 });
       this.client!.publish(this.topicIn, raw, (err) => {
         if (err) {
           clearTimeout(timer);
@@ -202,7 +206,13 @@ export class RoborockCloudClient {
       return;
     }
     for (const m of parsed.messages) {
-      if (!m.payload || (m.protocol !== 102 && m.protocol !== 4)) continue;
+      if (!m.payload) continue;
+      // Secured response (e.g. maps): protocol 301 — CBC(nonce) + gzip.
+      if (m.protocol === 301) {
+        this.handle301(m.payload);
+        continue;
+      }
+      if (m.protocol !== 102 && m.protocol !== 4) continue;
       let obj: any;
       try {
         obj = JSON.parse(m.payload.toString());
@@ -219,6 +229,7 @@ export class RoborockCloudClient {
       }
       const p = this.pending.get(inner?.id);
       if (!p) continue;
+      if (p.protocol === 301) continue; // map ack on 102 — wait for the 301 payload
       clearTimeout(p.timer);
       this.pending.delete(inner.id);
       if (inner.error) {
@@ -229,5 +240,54 @@ export class RoborockCloudClient {
       if (Array.isArray(result) && result.length === 1) result = result[0];
       p.resolve(result);
     }
+  }
+
+  /** Handle a protocol-301 secured response (24-byte header + AES-CBC(nonce) + gzip). */
+  private handle301(payload: Buffer): void {
+    if (payload.length < 24) return;
+    const reqId = payload.readUInt16LE(16);
+    const p = this.pending.get(reqId);
+    if (!p) return;
+    clearTimeout(p.timer);
+    this.pending.delete(reqId);
+    try {
+      const decipher = crypto.createDecipheriv('aes-128-cbc', this.nonce, Buffer.alloc(16));
+      decipher.setAutoPadding(true);
+      let dec = Buffer.concat([decipher.update(payload.subarray(24)), decipher.final()]);
+      if (dec.length >= 2 && dec[0] === 0x1f && dec[1] === 0x8b) dec = zlib.gunzipSync(dec);
+      p.resolve(dec);
+    } catch (e) {
+      p.reject(e as Error);
+    }
+  }
+
+  /** Fetch the raw (decompressed) map blob via the secured get_map_v1 command. */
+  async getMap(timeout = 15000): Promise<Buffer> {
+    await this.connect();
+    if (!this.client) throw new Error('cloud niet verbonden');
+    const timestamp = Math.floor(Date.now() / 1000);
+    const requestId = randInt(10000, 32767);
+    const inner = JSON.stringify({
+      id: requestId,
+      method: 'get_map_v1',
+      params: [],
+      security: { endpoint: this.endpoint, nonce: this.nonceHex },
+    });
+    const payload = Buffer.from(JSON.stringify({ dps: { '101': inner }, t: timestamp }));
+    const raw = buildMessage(makeMessage(101, payload, { timestamp }), this.localKey, false);
+    return new Promise<Buffer>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(requestId);
+        reject(new Error('map cloud-timeout'));
+      }, timeout);
+      this.pending.set(requestId, { resolve, reject, timer, protocol: 301 });
+      this.client!.publish(this.topicIn, raw, (err) => {
+        if (err) {
+          clearTimeout(timer);
+          this.pending.delete(requestId);
+          reject(err);
+        }
+      });
+    });
   }
 }
