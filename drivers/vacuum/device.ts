@@ -46,7 +46,7 @@ export default class RoborockVacuum extends Homey.Device {
     this.preferred = this.getStoreValue('transport') || null;
 
     // Migration: add capabilities introduced after this device was paired.
-    for (const cap of ['roborock_mop_intensity', 'roborock_mop_mode']) {
+    for (const cap of ['roborock_mop_intensity', 'roborock_mop_mode', 'roborock_clean_target']) {
       if (!this.hasCapability(cap)) await this.addCapability(cap).catch(() => undefined);
     }
 
@@ -58,6 +58,11 @@ export default class RoborockVacuum extends Homey.Device {
     this.registerCapabilityListener('roborock_fan_power', (value: string) => this.setFanPower(value));
     this.registerCapabilityListener('roborock_mop_intensity', (value: string) => this.setMopIntensity(value));
     this.registerCapabilityListener('roborock_mop_mode', (value: string) => this.setMopMode(value));
+    this.registerCapabilityListener('roborock_clean_target', (value: string) => {
+      if (value === 'full') return this.startCleaning();
+      const seg = Number(value);
+      return Number.isNaN(seg) ? Promise.resolve() : this.cleanRoom(seg, 1);
+    });
 
     // Build cloud transport (if we have the account creds).
     if (rriot && rriot.u) {
@@ -88,6 +93,35 @@ export default class RoborockVacuum extends Homey.Device {
     const interval = Math.max(10, Number(this.getSetting('poll_interval')) || 30);
     this.pollTimer = this.homey.setInterval(() => this.poll(), interval * 1000);
     this.log(`Roborock "${this.getName()}" gestart (transport: ${this.preferred ?? 'auto'})`);
+    void this.buildCleanTargets();
+  }
+
+  /** Fill the on-tile "Clean" picker with: Full + each room (by name). */
+  private async buildCleanTargets(): Promise<void> {
+    if (!this.hasCapability('roborock_clean_target')) return;
+    const named: { id: number | string; name: string }[] = this.getStoreValue('rooms') || [];
+    const nameById = new Map(named.map((r) => [String(r.id), r.name]));
+    let mapping: any[] = [];
+    try {
+      mapping = await this.query('get_room_mapping');
+    } catch {
+      mapping = [];
+    }
+    const values: { id: string; title: { en: string; nl: string } }[] = [
+      { id: 'full', title: { en: 'Full clean', nl: 'Volledig' } },
+    ];
+    for (const r of Array.isArray(mapping) ? mapping : []) {
+      const seg = Array.isArray(r) ? r[0] : r;
+      const iot = Array.isArray(r) ? String(r[1]) : undefined;
+      const name = (iot !== undefined && nameById.get(iot)) || `Kamer ${seg}`;
+      values.push({ id: String(seg), title: { en: name, nl: name } });
+    }
+    await this.setCapabilityOptions('roborock_clean_target', { values }).catch((e) =>
+      this.error('opties clean_target', e),
+    );
+    if (this.getCapabilityValue('roborock_clean_target') == null) {
+      await this.setCapabilityValue('roborock_clean_target', 'full').catch(() => undefined);
+    }
   }
 
   /** Restrict the enum pickers to the values this model supports. */
