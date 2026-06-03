@@ -19,9 +19,16 @@ The official / community Roborock apps fail on accounts that require **two-facto
 - **Local-first** control with automatic **cloud (MQTT) fallback**, remembered per device.
 - Capabilities: vacuum state, battery (+ low alarm), suction power, status/error
   message, cleaned area & time, and filter / main-brush / side-brush / sensor life (%).
-- Flow cards: start / pause / stop / dock / locate, set suction power, **clean a room**
-  (by name), reset a consumable; triggers for status change, cleaning finished,
-  error, returned to dock; conditions for cleaning / docked.
+- Flow cards: start / pause / stop / dock / locate, set suction power / water flow /
+  mop route, **clean a room** (by name, 1×/2×), clean multiple rooms, empty bin,
+  wash mop, spot clean, **run a Roborock routine**; triggers for status change,
+  cleaning finished, error, returned to dock; conditions for cleaning / docked.
+- **Dashboard widget: interactive map** — renders the live floor plan (parsed from
+  `get_map_v1`) and lets you **tap a room to clean it**; supports **multi-level homes**
+  (pick which saved map per widget). See `widgets/map/`.
+- **On-tile "Clean" picker** (Full + each room by name) and **per-model pickers**
+  (suction / water / mop route show only what that model supports, incl. the
+  Qrevo Master AI Smartplan).
 
 ## How it works
 - **Local protocol** (`lib/message.ts`, `lib/local-client.ts`): `1.0` header +
@@ -35,6 +42,9 @@ The official / community Roborock apps fail on accounts that require **two-facto
   cloud fallback; nothing sensitive lives in this repo.
 - **Code mappings** (`lib/codes.ts`): state / error / fan-speed (incl. `smart_mode`)
   aligned with current `python-roborock` v1 mappings.
+- **Map** (`lib/map-parser.ts` + `lib/png.ts`): fetch via the secured `get_map_v1`
+  (protocol 301, AES-CBC + gzip), parse the "rr" map into a coloured PNG + tappable
+  room segments, served to the dashboard widget (`widgets/map/api.js`).
 
 ## Develop
 ```bash
