@@ -25,6 +25,7 @@
   <body class="homey-widget">
     <div id="bar" style="display:none">
       <button class="btn btn-primary" id="full">Volledig</button>
+      <span id="ts" style="font-size:11px; opacity:.6"></span>
       <div class="spacer"></div>
       <button class="btn" id="refresh">↻</button>
     </div>
@@ -49,11 +50,20 @@
         document.getElementById('msg').textContent = t || '';
       }
 
+      function fmtTime(ms) {
+        if (!ms) return '';
+        try { return new Date(ms).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+        catch (e) { return ''; }
+      }
+
       function draw() {
-        if (!MAP) return;
+        if (!MAP || !MAP.png) { setMsg('Geen kaartdata ontvangen.'); return; }
+        document.getElementById('ts').textContent = MAP.updatedAt ? 'bijgewerkt ' + fmtTime(MAP.updatedAt) : '';
         const img = new Image();
+        img.onerror = () => setMsg('Kaart-afbeelding ongeldig (PNG kon niet geladen worden).');
         img.onload = () => {
-          const cssW = cv.clientWidth || 300;
+          setMsg('');
+          const cssW = cv.clientWidth || cv.parentElement.clientWidth || 300;
           SCALE = cssW / MAP.width;
           const cssH = Math.round(MAP.height * SCALE);
           cv.width = MAP.width; cv.height = MAP.height;
@@ -83,14 +93,13 @@
       }
 
       async function load() {
+        document.getElementById('bar').style.display = 'flex';
         if (!DEVICE) { setMsg('Kies een stofzuiger in de widget-instellingen.'); HOMEY.ready(); return; }
         setMsg('Kaart laden…');
         try {
           let uri = '/map?deviceId=' + encodeURIComponent(DEVICE.id);
           if (MAPFLAG !== undefined && MAPFLAG !== null && MAPFLAG >= 0) uri += '&mapFlag=' + MAPFLAG;
           MAP = await HOMEY.api('GET', uri);
-          setMsg('');
-          document.getElementById('bar').style.display = 'flex';
           draw();
         } catch (e) {
           setMsg('Kaart laden mislukt: ' + (e && e.message ? e.message : e));

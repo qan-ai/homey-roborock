@@ -27,8 +27,8 @@
     "xlarge": "/drivers/vacuum/assets/images/xlarge.png"
   },
   "pair": [
-    { "id": "start", "navigation": { "next": "code" } },
-    { "id": "code", "navigation": { "next": "list_devices" } },
+    { "id": "start" },
+    { "id": "code" },
     { "id": "list_devices", "template": "list_devices", "navigation": { "next": "add_devices" } },
     { "id": "add_devices", "template": "add_devices" }
   ],

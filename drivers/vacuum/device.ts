@@ -5,8 +5,9 @@ import { RoborockLocalClient } from '../../lib/local-client';
 import { RoborockCloudClient } from '../../lib/cloud-client';
 import { discoverIps } from '../../lib/discovery';
 import { getScenes, executeScene } from '../../lib/web-api';
-import { parseMap } from '../../lib/map-parser';
+import { parseMap, cropToContent } from '../../lib/map-parser';
 import { encodePng } from '../../lib/png';
+import { CachedMap, readCachedMap, writeCachedMap } from '../../lib/map-cache';
 import {
   normalizeStatus,
   normalizeConsumable,
@@ -14,6 +15,8 @@ import {
   MOP_INTENSITY_KEY_TO_CODE,
   MOP_MODE_KEY_TO_CODE,
   STATE_NAMES,
+  errorName,
+  DOCK_ERROR_NAMES,
 } from '../../lib/codes';
 
 const CONSUMABLE_FIELD: Record<string, string> = {
@@ -39,6 +42,7 @@ export default class RoborockVacuum extends Homey.Device {
 
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private pollCount = 0;
+  private pollFails = 0;
   private firstPollDone = false;
   private lastState = -1;
   private lastError = 0;
@@ -234,6 +238,7 @@ export default class RoborockVacuum extends Homey.Device {
     try {
       const raw = await this.query('get_status');
       const s = normalizeStatus(raw);
+      this.pollFails = 0;
       await this.setAvailable().catch(() => undefined);
 
       await this.safeSet('vacuumcleaner_state', s.homeyState);
@@ -279,8 +284,14 @@ export default class RoborockVacuum extends Homey.Device {
       this.pollCount++;
       this.firstPollDone = true;
     } catch (err) {
-      this.log('poll mislukt', (err as Error).message);
-      await this.setUnavailable('Stofzuiger niet bereikbaar.').catch(() => undefined);
+      // Tolerate transient timeouts (a docked robot sleeps its local API; the
+      // cloud is occasionally slow). Only flag the device after several misses
+      // in a row, so the tile doesn't flicker on a single hiccup.
+      this.pollFails++;
+      this.log(`poll mislukt (${this.pollFails})`, (err as Error).message);
+      if (this.pollFails >= 3) {
+        await this.setUnavailable('Stofzuiger niet bereikbaar.').catch(() => undefined);
+      }
     }
   }
 
@@ -482,7 +493,7 @@ export default class RoborockVacuum extends Homey.Device {
       mapFlag === undefined || mapFlag === null
         ? await this.cloud.getMap(20000)
         : await this.cloud.getSecured('get_multi_map', { map_index: mapFlag }, 20000);
-    const parsed = parseMap(raw);
+    const parsed = cropToContent(parseMap(raw));
     const png = encodePng(parsed.width, parsed.height, parsed.rgba).toString('base64');
 
     // segment id → room name
@@ -508,6 +519,92 @@ export default class RoborockVacuum extends Homey.Device {
       name: segToName.get(r.id) || `Kamer ${r.id}`,
     }));
     return { png, width: parsed.width, height: parsed.height, rooms, robot: parsed.robot };
+  }
+
+  /** Read a previously cached map for the dashboard widget (no cloud needed). */
+  async getCachedMapData(mapFlag?: number): Promise<CachedMap> {
+    const flag = mapFlag === undefined || mapFlag === null || mapFlag < 0 ? 'active' : mapFlag;
+    const duid = this.getData().id;
+    const cached = await readCachedMap(duid, flag);
+    if (cached) return cached;
+    // Fall back to the active map if this specific floor isn't cached yet.
+    if (flag !== 'active') {
+      const act = await readCachedMap(duid, 'active');
+      if (act) return act;
+    }
+    throw new Error('Nog geen kaart opgeslagen. Open de Roborock-widget en druk op “Vernieuwen”.');
+  }
+
+  /** Re-fetch every saved map from the cloud and cache it locally. Returns how many. */
+  async refreshMapCache(): Promise<{ device: string; maps: number }> {
+    if (!this.cloud) throw new Error('Geen cloud-verbinding voor deze robot.');
+    const duid = this.getData().id;
+    let count = 0;
+    // The active map (get_map_v1).
+    try {
+      const live = await this.getMapData();
+      await writeCachedMap(duid, 'active', { ...live, updatedAt: Date.now() });
+      count++;
+    } catch (e) {
+      this.error('cache active map', e);
+    }
+    // Each saved (multi-level) map.
+    const maps = await this.listMaps().catch(() => []);
+    for (const m of maps) {
+      try {
+        const built = await this.getMapData(m.flag);
+        await writeCachedMap(duid, m.flag, { ...built, updatedAt: Date.now() });
+        count++;
+      } catch (e) {
+        this.error(`cache map ${m.flag}`, e);
+      }
+    }
+    return { device: this.getName(), maps: count };
+  }
+
+  /** Replace the stored Roborock session and rebuild the cloud transport. */
+  async applyCredentials(rriot: unknown, localKey?: string): Promise<void> {
+    await this.setStoreValue('rriot', rriot);
+    if (localKey) await this.setStoreValue('localKey', localKey);
+    try {
+      this.cloud?.disconnect();
+    } catch {
+      /* ignore */
+    }
+    const duid = this.getData().id;
+    const key = (localKey ?? this.getStoreValue('localKey')) as string;
+    this.cloud = new RoborockCloudClient(rriot as any, duid, key, (m, ...a) => this.log('[cloud]', m, ...a));
+    await this.setAvailable().catch(() => undefined);
+    this.log('Roborock-sessie vernieuwd.');
+  }
+
+  /** Full raw + decoded status for troubleshooting (side-brush faults, dock errors…). */
+  async getDiagnostics(): Promise<any> {
+    const out: any = { name: this.getName(), model: this.getStoreValue('model') || '?' };
+    let st: any = {};
+    try {
+      st = await this.query('get_status');
+      out.status = st;
+    } catch (e) {
+      out.status = 'FOUT: ' + (e as Error).message;
+    }
+    try {
+      out.consumable = await this.query('get_consumable');
+    } catch (e) {
+      out.consumable = 'FOUT: ' + (e as Error).message;
+    }
+    out.decoded = {
+      error_code: st?.error_code,
+      fout: errorName(st?.error_code),
+      state: st?.state,
+      staat: STATE_NAMES[st?.state] ?? String(st?.state ?? ''),
+      dock_error: st?.dock_error_status,
+      dock_fout: DOCK_ERROR_NAMES[st?.dock_error_status] ?? String(st?.dock_error_status ?? ''),
+      batterij: st?.battery,
+      water_box: st?.water_box_status,
+      in_cleaning: st?.in_cleaning,
+    };
+    return out;
   }
 
   async runScene(sceneId: number): Promise<void> {

@@ -14,7 +14,8 @@ module.exports = {
   async getMap({ homey, query }) {
     const device = findDevice(homey, query.deviceId);
     if (!device) throw new Error('Apparaat niet gevonden');
-    return device.getMapData(mapFlag(query.mapFlag));
+    // Read the locally cached map (refreshed via the "Roborock verbinden" widget).
+    return device.getCachedMapData(mapFlag(query.mapFlag));
   },
 
   async cleanSegment({ homey, body }) {

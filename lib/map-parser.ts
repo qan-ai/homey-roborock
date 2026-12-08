@@ -23,6 +23,12 @@ export interface ParsedMapRoom {
   cx: number; // centroid x in image pixels (display orientation)
   cy: number;
 }
+export interface Bounds {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+}
 export interface ParsedMap {
   width: number;
   height: number;
@@ -30,6 +36,7 @@ export interface ParsedMap {
   rooms: ParsedMapRoom[];
   robot: { x: number; y: number } | null; // image pixels
   charger: { x: number; y: number } | null;
+  roomBounds: Bounds | null; // bbox of segmented floor (rooms), display orientation
 }
 
 export function parseMap(buf: Buffer): ParsedMap {
@@ -70,6 +77,7 @@ export function parseMap(buf: Buffer): ParsedMap {
   const { width, height, left, top, start, len } = img;
   const rgba = Buffer.alloc(width * height * 4);
   const acc = new Map<number, { sx: number; sy: number; n: number }>();
+  let rMinX = width, rMinY = height, rMaxX = -1, rMaxY = -1;
 
   const count = Math.min(len, width * height);
   for (let i = 0; i < count; i++) {
@@ -103,6 +111,10 @@ export function parseMap(buf: Buffer): ParsedMap {
       a.sy += y;
       a.n++;
       acc.set(s, a);
+      if (x < rMinX) rMinX = x;
+      if (x > rMaxX) rMaxX = x;
+      if (y < rMinY) rMinY = y;
+      if (y > rMaxY) rMaxY = y;
     }
     rgba[p] = col[0];
     rgba[p + 1] = col[1];
@@ -124,5 +136,108 @@ export function parseMap(buf: Buffer): ParsedMap {
     return { x: px, y: height - 1 - pyStored };
   };
 
-  return { width, height, rgba, rooms, robot: toPixel(robotMm), charger: toPixel(chargerMm) };
+  const roomBounds: Bounds | null =
+    rMaxX >= rMinX && rMaxY >= rMinY ? { minX: rMinX, minY: rMinY, maxX: rMaxX, maxY: rMaxY } : null;
+
+  return { width, height, rgba, rooms, robot: toPixel(robotMm), charger: toPixel(chargerMm), roomBounds };
+}
+
+/**
+ * Crop a parsed map to the bounding box of its non-transparent (mapped) pixels,
+ * so a map with lots of empty grid around it still fills the widget. Room/robot/
+ * charger coordinates are shifted to match the new origin.
+ */
+export function cropToContent(m: ParsedMap, pad = 12): ParsedMap {
+  const { width, height, rgba } = m;
+  const alpha = (x: number, y: number) =>
+    x >= 0 && y >= 0 && x < width && y < height && rgba[(y * width + x) * 4 + 3] !== 0;
+
+  // Bounding box of all SCANNED pixels (floor + walls), excluding isolated sensor
+  // noise: a pixel only counts if it has enough non-transparent neighbours. This
+  // never clips real (even unsegmented/grey) floor, but drops stray far-off specks.
+  const dense = (x: number, y: number) => {
+    let n = 0;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if ((dx || dy) && alpha(x + dx, y + dy)) n++;
+      }
+    }
+    return n >= 3;
+  };
+
+  let minX = width, minY = height, maxX = -1, maxY = -1;
+  const grow = (x: number, y: number) => {
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  };
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (alpha(x, y) && dense(x, y)) grow(x, y);
+    }
+  }
+  if (maxX < minX || maxY < minY) {
+    // Nothing dense (tiny map) — fall back to any non-transparent pixel.
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) if (alpha(x, y)) grow(x, y);
+    }
+    if (maxX < minX || maxY < minY) return m;
+  }
+
+  // Make sure segmented rooms, robot and dock are always inside the crop.
+  const pts: ({ x: number; y: number } | null)[] = [m.robot, m.charger];
+  if (m.roomBounds) {
+    grow(m.roomBounds.minX, m.roomBounds.minY);
+    grow(m.roomBounds.maxX, m.roomBounds.maxY);
+  }
+  for (const p of pts) {
+    if (p && p.x >= 0 && p.y >= 0 && p.x < width && p.y < height) grow(p.x, p.y);
+  }
+
+  // Crop ~10% less than the tight box: give back 10% of what we'd cut on each
+  // side (with a small minimum margin). Safer — a little extra border beats
+  // clipping a room.
+  const give = (cut: number) => Math.max(pad, Math.round(cut * 0.1));
+  minX = Math.max(0, minX - give(minX));
+  minY = Math.max(0, minY - give(minY));
+  maxX = Math.min(width - 1, maxX + give(width - 1 - maxX));
+  maxY = Math.min(height - 1, maxY + give(height - 1 - maxY));
+
+  // Zoom limiter: never keep less than MIN_KEEP of the original in a dimension,
+  // so a small/partly-scanned map isn't blown up into a blurry close-up. Expand
+  // the window symmetrically around the content centre when it's too tight.
+  const MIN_KEEP = 0.7;
+  const expand = (lo: number, hi: number, size: number): [number, number] => {
+    const want = Math.round(size * MIN_KEEP);
+    if (hi - lo + 1 >= want) return [lo, hi];
+    const c = (lo + hi) / 2;
+    let nlo = Math.max(0, Math.round(c - want / 2));
+    let nhi = Math.min(size - 1, nlo + want - 1);
+    nlo = Math.max(0, nhi - want + 1);
+    return [nlo, nhi];
+  };
+  [minX, maxX] = expand(minX, maxX, width);
+  [minY, maxY] = expand(minY, maxY, height);
+
+  const nw = maxX - minX + 1;
+  const nh = maxY - minY + 1;
+
+  const out = Buffer.alloc(nw * nh * 4);
+  for (let y = 0; y < nh; y++) {
+    const srcStart = ((y + minY) * width + minX) * 4;
+    rgba.copy(out, y * nw * 4, srcStart, srcStart + nw * 4);
+  }
+  const shift = (p: { x: number; y: number } | null) =>
+    p ? { x: p.x - minX, y: p.y - minY } : null;
+
+  return {
+    width: nw,
+    height: nh,
+    rgba: out,
+    rooms: m.rooms.map((r) => ({ id: r.id, cx: r.cx - minX, cy: r.cy - minY })),
+    robot: shift(m.robot),
+    charger: shift(m.charger),
+    roomBounds: null,
+  };
 }

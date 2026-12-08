@@ -1,0 +1,12 @@
+{
+  "name": { "en": "Roborock connect", "nl": "Roborock verbinden" },
+  "height": 300,
+  "api": {
+    "state": { "method": "GET", "path": "/state" },
+    "requestCode": { "method": "POST", "path": "/request-code" },
+    "login": { "method": "POST", "path": "/login" },
+    "refreshMaps": { "method": "POST", "path": "/refresh-maps" },
+    "refreshStatus": { "method": "GET", "path": "/refresh-status" },
+    "diagnostics": { "method": "POST", "path": "/diagnostics" }
+  }
+}

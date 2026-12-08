@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body { margin: 0; padding: 0; }
+      #card { padding: 14px 16px; }
+      h3 { margin: 0 0 10px; font-size: 15px; }
+      label { display: block; font-size: 12px; opacity: .7; margin: 8px 0 4px; }
+      input {
+        width: 100%; box-sizing: border-box; border: none; border-radius: 10px;
+        padding: 10px 12px; font: inherit;
+        background: var(--homey-color-mono-200, #e6e8ec);
+        color: var(--homey-color-mono-900, #1c1c1e);
+      }
+      .row { display: flex; gap: 8px; margin-top: 12px; }
+      .btn {
+        flex: 1 1 auto; border: none; border-radius: 10px; padding: 11px 12px;
+        font: inherit; font-weight: 600; cursor: pointer;
+        background: var(--homey-color-mono-200, #e6e8ec);
+        color: var(--homey-color-mono-900, #1c1c1e);
+      }
+      .btn-primary { background: #E84610; color: #fff; }
+      .btn:disabled { opacity: .5; cursor: default; }
+      #step2 { display: none; }
+      #status { margin-top: 12px; font-size: 13px; min-height: 18px; white-space: pre-line; }
+      #diag {
+        display: none; margin-top: 12px; max-height: 260px; overflow: auto;
+        font-size: 11px; white-space: pre; border-radius: 8px; padding: 8px;
+        background: var(--homey-color-mono-100, #f4f4f6); color: var(--homey-color-mono-900, #1c1c1e);
+      }
+      .ok { color: #2e7d32; }
+      .err { color: #c62828; }
+    </style>
+  </head>
+  <body class="homey-widget">
+    <div id="card">
+      <h3>Roborock verbinden</h3>
+
+      <div id="step1">
+        <label for="email">E-mailadres</label>
+        <input id="email" type="email" autocomplete="username" placeholder="jij@voorbeeld.nl" />
+        <div class="row">
+          <button class="btn btn-primary" id="send">Code aanvragen</button>
+        </div>
+        <div class="row">
+          <button class="btn" id="recache">Kaarten verversen</button>
+          <button class="btn" id="diag-btn">Diagnose</button>
+        </div>
+      </div>
+
+      <div id="step2">
+        <label for="code">Code uit je mail</label>
+        <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="6 cijfers" />
+        <div class="row">
+          <button class="btn" id="back">Terug</button>
+          <button class="btn btn-primary" id="login">Inloggen &amp; kaarten ophalen</button>
+        </div>
+      </div>
+
+      <div id="status"></div>
+      <pre id="diag"></pre>
+    </div>
+
+    <script type="text/javascript">
+      let HOMEY;
+      const $ = (id) => document.getElementById(id);
+
+      function fit() {
+        if (HOMEY && HOMEY.setHeight) HOMEY.setHeight(document.body.scrollHeight + 8);
+      }
+      function status(text, cls) {
+        const el = $('status');
+        el.textContent = text || '';
+        el.className = cls || '';
+        fit();
+      }
+      function show(step2) {
+        $('step1').style.display = step2 ? 'none' : 'block';
+        $('step2').style.display = step2 ? 'block' : 'none';
+        fit();
+      }
+
+      async function send() {
+        const email = $('email').value.trim();
+        if (!email) { status('Vul je e-mailadres in.', 'err'); return; }
+        $('send').disabled = true;
+        status('Code aanvragen…');
+        try {
+          await HOMEY.api('POST', '/request-code', { email });
+          status('Code verstuurd. Check je mail (ook spam).', 'ok');
+          show(true);
+          $('code').focus();
+        } catch (e) {
+          status('Mislukt: ' + (e && e.message ? e.message : e), 'err');
+        } finally {
+          $('send').disabled = false;
+        }
+      }
+
+      let pollTimer = null;
+      function fmtResults(results) {
+        return (results || [])
+          .map((r) => (r.error ? '⚠️ ' + r.device + ': ' + r.error : '✅ ' + r.device + ': ' + r.maps + ' kaart(en)'))
+          .join('\n');
+      }
+      // Map caching runs in the background; poll its status so the widget's own
+      // ~10s API call never times out on a long refresh.
+      function pollRefresh(note) {
+        if (pollTimer) clearTimeout(pollTimer);
+        let tries = 0;
+        const tick = async () => {
+          tries++;
+          try {
+            const st = await HOMEY.api('GET', '/refresh-status');
+            if (st && !st.running && st.results && st.results.length) {
+              status(note + '\n' + fmtResults(st.results), 'ok');
+              return;
+            }
+          } catch (e) { /* transient — keep polling */ }
+          if (tries < 40) pollTimer = setTimeout(tick, 3000);
+          else status('Kaarten worden nog opgehaald… open zo je dashboard.', '');
+        };
+        pollTimer = setTimeout(tick, 2000);
+      }
+
+      async function login() {
+        const email = $('email').value.trim();
+        const code = $('code').value.trim();
+        if (!code) { status('Vul de code in.', 'err'); return; }
+        $('login').disabled = true;
+        status('Inloggen…');
+        try {
+          const res = await HOMEY.api('POST', '/login', { email, code });
+          show(false);
+          $('code').value = '';
+          status('Ingelogd ✓ (' + (res.robots || []).join(', ') + ')\nKaarten worden opgehaald…');
+          pollRefresh('Klaar!');
+        } catch (e) {
+          status('Mislukt: ' + (e && e.message ? e.message : e), 'err');
+        } finally {
+          $('login').disabled = false;
+        }
+      }
+
+      async function recache() {
+        $('recache').disabled = true;
+        status('Kaarten verversen…');
+        try {
+          await HOMEY.api('POST', '/refresh-maps', {});
+          pollRefresh('Bijgewerkt!');
+        } catch (e) {
+          status('Mislukt: ' + (e && e.message ? e.message : e) + '\n(Lukt het niet? Vraag een code aan en log opnieuw in.)', 'err');
+        } finally {
+          $('recache').disabled = false;
+        }
+      }
+
+      async function diagnose() {
+        $('diag-btn').disabled = true;
+        status('Diagnose ophalen…');
+        try {
+          const res = await HOMEY.api('POST', '/diagnostics', {});
+          const lines = (res.results || []).map((r) => {
+            if (r.error) return '⚠️ ' + r.name + ': ' + r.error;
+            const d = r.decoded || {};
+            return '▸ ' + r.name + ' (' + r.model + ')\n' +
+              '  fout: ' + d.fout + ' (code ' + d.error_code + ')\n' +
+              '  staat: ' + d.staat + '\n' +
+              '  dock: ' + d.dock_fout + '\n' +
+              '  batterij: ' + d.batterij + '%   bezig: ' + d.in_cleaning;
+          });
+          status(lines.join('\n\n'), '');
+          $('diag').textContent = JSON.stringify(res.results, null, 2);
+          $('diag').style.display = 'block';
+          fit();
+        } catch (e) {
+          status('Mislukt: ' + (e && e.message ? e.message : e), 'err');
+        } finally {
+          $('diag-btn').disabled = false;
+        }
+      }
+
+      function onHomeyReady(Homey) {
+        HOMEY = Homey;
+        Homey.ready();
+        Homey.api('GET', '/state')
+          .then((s) => { if (s && s.email) $('email').value = s.email; })
+          .catch(() => {})
+          .then(fit);
+        $('send').addEventListener('click', send);
+        $('login').addEventListener('click', login);
+        $('recache').addEventListener('click', recache);
+        $('diag-btn').addEventListener('click', diagnose);
+        $('back').addEventListener('click', () => { status(''); $('diag').style.display = 'none'; show(false); });
+        fit();
+      }
+    </script>
+  </body>
+</html>

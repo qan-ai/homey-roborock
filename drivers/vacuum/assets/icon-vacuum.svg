@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- body (top-down round robot vacuum) -->
+  <circle cx="128" cy="128" r="102" fill="#F3F3F1" stroke="#383C44" stroke-width="6"/>
+  <!-- bumper / outer edge -->
+  <circle cx="128" cy="128" r="88" fill="none" stroke="#383C44" stroke-width="3" opacity="0.22"/>
+  <!-- side brush (bottom-right) -->
+  <g stroke="#E84610" stroke-width="6" stroke-linecap="round">
+    <line x1="182" y1="180" x2="206" y2="170"/>
+    <line x1="182" y1="180" x2="200" y2="198"/>
+    <line x1="182" y1="180" x2="178" y2="206"/>
+  </g>
+  <circle cx="182" cy="180" r="7" fill="#383C44"/>
+  <!-- control button -->
+  <circle cx="128" cy="158" r="13" fill="none" stroke="#383C44" stroke-width="4" opacity="0.45"/>
+  <!-- LIDAR turret (Roborock signature) -->
+  <circle cx="128" cy="92" r="31" fill="#383C44"/>
+  <circle cx="128" cy="92" r="31" fill="none" stroke="#E84610" stroke-width="7"/>
+  <circle cx="128" cy="92" r="12" fill="#E84610"/>
+</svg>
