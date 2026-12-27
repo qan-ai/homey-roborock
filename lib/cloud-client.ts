@@ -116,25 +116,45 @@ export class RoborockCloudClient {
         rejectUnauthorized: false,
       });
       let settled = false;
+      // connect() must always settle: with reconnectPeriod 0 mqtt.js can close or go offline without an
+      // 'error' event, and a promise that never settles made every later command (and poll) hang forever.
+      const fail = (err: Error): void => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(guard);
+        this.connecting = null;
+        try { client.end(true); } catch { /* ignore */ }
+        reject(err);
+      };
+      const guard = setTimeout(() => fail(new Error('cloud connect timeout')), 20000);
 
       client.on('connect', () => {
         client.subscribe(this.topicOut, (err) => {
-          if (err) {
-            if (!settled) { settled = true; this.connecting = null; reject(err); }
-            return;
-          }
+          if (err) return fail(err);
+          if (settled) return;
+          settled = true;
+          clearTimeout(guard);
           this.client = client;
-          if (!settled) { settled = true; this.connecting = null; this.log(`cloud verbonden (${this.host})`); resolve(); }
+          this.connecting = null;
+          this.log(`cloud verbonden (${this.host})`);
+          resolve();
         });
       });
       client.on('message', (_topic, payload) => this.onMessage(payload));
       client.on('error', (err) => {
         this.log('mqtt error', err.message);
-        if (!settled) { settled = true; this.connecting = null; reject(err); }
+        fail(err);
       });
-      client.on('close', () => {
-        if (this.client === client) this.client = null;
-      });
+      const onDown = (why: string) => (): void => {
+        if (this.client === client) {
+          this.client = null;
+          this.log(`cloud ${why}`);
+          try { client.end(true); } catch { /* ignore */ }
+        }
+        fail(new Error(`cloud ${why}`));
+      };
+      client.on('close', onDown('verbinding gesloten'));
+      client.on('offline', onDown('offline'));
     });
     return this.connecting;
   }

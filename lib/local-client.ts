@@ -39,6 +39,9 @@ export class RoborockLocalClient extends EventEmitter {
   private pending = new Map<number, Pending>();
   private keepAlive: ReturnType<typeof setInterval> | null = null;
   private connecting: Promise<void> | null = null;
+  // Consecutive command timeouts on a socket that still looks open (robot rebooted / changed Wi-Fi):
+  // after two, drop the socket so the next command reconnects instead of timing out forever.
+  private timeouts = 0;
 
   constructor(host: string, localKey: string, log: Logger = noop) {
     super();
@@ -162,6 +165,11 @@ export class RoborockLocalClient extends EventEmitter {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(requestId);
+        if (++this.timeouts >= 2) {
+          this.log(`${this.timeouts} timeouts in a row, reconnecting`);
+          this.timeouts = 0;
+          this.disconnect();
+        }
         reject(new Error(`id=${requestId} timeout for ${method}`));
       }, opts.timeout ?? CMD_TIMEOUT);
       this.pending.set(requestId, { resolve, reject, timer });
@@ -213,6 +221,7 @@ export class RoborockLocalClient extends EventEmitter {
       if (!p) return;
       clearTimeout(p.timer);
       this.pending.delete(id);
+      this.timeouts = 0;
       if (inner.error) {
         p.reject(new Error(inner.error.message || `error ${inner.error.code}`));
         return;
