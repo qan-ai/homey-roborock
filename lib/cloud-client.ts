@@ -71,6 +71,9 @@ export class RoborockCloudClient {
   private client: MqttClient | null = null;
   private connecting: Promise<void> | null = null;
   private pending = new Map<number, Pending>();
+  // Consecutive command timeouts while MQTT still says "connected": the session can go silent
+  // (seen 2026-12-27: >1200 failed polls in a row until an app restart). After two, start over.
+  private timeouts = 0;
 
   constructor(rriot: RRiotCreds, duid: string, localKey: string, log: Logger = noop) {
     this.duid = duid;
@@ -204,6 +207,11 @@ export class RoborockCloudClient {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(requestId);
+        if (++this.timeouts >= 2) {
+          this.log(`cloud: ${this.timeouts} timeouts op rij, opnieuw verbinden`);
+          this.timeouts = 0;
+          this.disconnect();
+        }
         reject(new Error(`id=${requestId} cloud-timeout voor ${method}`));
       }, opts.timeout ?? 10000);
       this.pending.set(requestId, { resolve, reject, timer, protocol: 102 });
@@ -258,6 +266,7 @@ export class RoborockCloudClient {
       }
       let result = inner.result;
       if (Array.isArray(result) && result.length === 1) result = result[0];
+      this.timeouts = 0;
       p.resolve(result);
     }
   }
@@ -275,6 +284,7 @@ export class RoborockCloudClient {
       decipher.setAutoPadding(true);
       let dec = Buffer.concat([decipher.update(payload.subarray(24)), decipher.final()]);
       if (dec.length >= 2 && dec[0] === 0x1f && dec[1] === 0x8b) dec = zlib.gunzipSync(dec);
+      this.timeouts = 0;
       p.resolve(dec);
     } catch (e) {
       p.reject(e as Error);
