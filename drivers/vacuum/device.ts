@@ -219,6 +219,8 @@ export default class RoborockVacuum extends Homey.Device {
         return res;
       } catch (e) {
         lastErr = e as Error;
+        // Log every transport's error (not only the last one), so a silent cloud shows up in 'diag'.
+        if (method === 'get_status') this.log(`${t.name} ${method} mislukt: ${lastErr.message.replace(/id=\d+ /, '')}`);
       }
     }
     throw lastErr ?? new Error('geen transport beschikbaar');
