@@ -156,6 +156,7 @@ export default class RoborockVacuum extends Homey.Device {
       medium: { en: 'Medium', nl: 'Gemiddeld' },
       high: { en: 'High', nl: 'Hoog' },
       custom: { en: 'Custom', nl: 'Aangepast' },
+      standard: { en: 'Standard', nl: 'Standaard' },
       fast: { en: 'Fast', nl: 'Snel' },
       deep: { en: 'Deep', nl: 'Grondig' },
       smart_mode: { en: 'Smart (AI)', nl: 'Slim (AI)' },
@@ -164,7 +165,8 @@ export default class RoborockVacuum extends Homey.Device {
     const offWater = { en: 'No mopping', nl: 'Niet dweilen' };
     const fan = ['off', 'quiet', 'balanced', 'turbo', 'max'];
     const water = ['off', 'low', 'medium', 'high', 'custom'];
-    const route = ['fast', 'deep'];
+    // 'standard' (code 300) is what most robots report by default; without it every poll fails to set the picker.
+    const route = ['standard', 'fast', 'deep'];
     if (isMaster) {
       fan.push('smart_mode');
       water.push('smart_mode');
