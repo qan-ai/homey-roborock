@@ -209,7 +209,8 @@ export default class RoborockVacuum extends Homey.Device {
     let lastErr: Error | undefined;
     for (const t of this.transports()) {
       try {
-        const res = await t.client.sendCommand(method, params, { timeout: t.timeout });
+        // Hard deadline incl. connecting, so one stuck transport can never block the poll loop.
+        const res = await withDeadline(t.client.sendCommand(method, params, { timeout: t.timeout }), t.timeout + 25000, `${t.name} ${method}`);
         if (this.preferred !== t.name) {
           this.preferred = t.name;
           await this.setStoreValue('transport', t.name).catch(() => undefined);
@@ -218,6 +219,8 @@ export default class RoborockVacuum extends Homey.Device {
         return res;
       } catch (e) {
         lastErr = e as Error;
+        // Log every transport's error (not only the last one), so a silent cloud shows up in 'diag'.
+        if (method === 'get_status') this.log(`${t.name} ${method} mislukt: ${lastErr.message.replace(/id=\d+ /, '')}`);
       }
     }
     throw lastErr ?? new Error('geen transport beschikbaar');
@@ -233,8 +236,20 @@ export default class RoborockVacuum extends Homey.Device {
 
   // --- polling -------------------------------------------------------------
 
+  private polling = false;
+
   private async poll(): Promise<void> {
     if (!this.local && !this.cloud) return;
+    if (this.polling) return; // previous poll still running: do not pile up
+    this.polling = true;
+    try {
+      await this.pollOnce();
+    } finally {
+      this.polling = false;
+    }
+  }
+
+  private async pollOnce(): Promise<void> {
     try {
       const raw = await this.query('get_status');
       const s = normalizeStatus(raw);
@@ -677,3 +692,11 @@ export default class RoborockVacuum extends Homey.Device {
 }
 
 module.exports = RoborockVacuum;
+
+function withDeadline<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  return Promise.race([
+    p,
+    new Promise<T>((_, reject) => { timer = setTimeout(() => reject(new Error(`${what}: geen antwoord binnen ${Math.round(ms / 1000)} s`)), ms); }),
+  ]).finally(() => clearTimeout(timer));
+}
